@@ -1,0 +1,241 @@
+import Constants from "expo-constants";
+import { useRouter } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SheetManager } from "react-native-actions-sheet";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useSelector } from "react-redux";
+import { Back } from "../../assets/icons/Back";
+import { CacheFilled } from "../../assets/icons/CacheFilled";
+import { Forward } from "../../assets/icons/Forward";
+import { LogoutFilled } from "../../assets/icons/LogoutFilled";
+import { MoonFilled } from "../../assets/icons/MoonFilled";
+import { PasswordFilled } from "../../assets/icons/PasswordFilled";
+import { TrashFilled } from "../../assets/icons/TrashFilled";
+import { VersionFilled } from "../../assets/icons/Version";
+import AccountActivationCard from "../../components/settings/AccountActivationCard";
+import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { useStatusBarFor } from "../../theme/useStatusBarFor";
+import { useThemePreference } from "../../hooks/useThemePreference";
+import { darkModeLabel } from "../../sheets/sheetContent/DarkModeSheet";
+import { getDisplayName, getTeachingLine, usernameHandle } from "../../utils/teacher";
+
+const APP_VERSION = Constants.expoConfig?.version ?? null;
+
+/**
+ * Each row: an icon, a label, an optional hint, and what it does. A row with
+ * `onPress` gets a chevron; `value` shows a read-only value instead; `soon`
+ * marks a setting that is not available yet, so nothing pretends to work.
+ */
+function buildSections(router, themeChoice) {
+  const go = (path) => () => router.push(path);
+  return [
+    {
+      title: "Account",
+      rows: [
+        { icon: PasswordFilled, label: "Change password", hint: "Update the password you sign in with", onPress: go("/setting/account/ChangePassword") },
+      ],
+    },
+    {
+      title: "App",
+      rows: [
+        {
+          icon: MoonFilled,
+          label: "Dark mode",
+          value: darkModeLabel(themeChoice),
+          onPress: () => SheetManager.show("dark-mode-sheet"),
+        },
+        {
+          icon: CacheFilled,
+          label: "Clear cache",
+          hint: "Load everything fresh from school",
+          onPress: () => SheetManager.show("clear-cache-sheet"),
+        },
+        { icon: VersionFilled, label: "Version", value: APP_VERSION ? `v${APP_VERSION}` : "—" },
+      ],
+    },
+    {
+      rows: [
+        // A sheet rather than Alert.alert, which does nothing on web and cannot
+        // show the account being signed out of.
+        { icon: LogoutFilled, label: "Log out", danger: true, onPress: () => SheetManager.show("logout-sheet") },
+        { icon: TrashFilled, label: "Delete account", danger: true, soon: true },
+      ],
+    },
+  ];
+}
+
+function SettingRow({ row, last }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const Icon = row.icon;
+  const content = (pressed) => (
+    <View style={[styles.row, pressed && styles.rowPressed]}>
+      <View style={[styles.iconTile, { backgroundColor: row.danger ? c.dangerSoft : c.primarySoft }]}>
+        <Icon width={18} height={18} color={row.danger ? c.danger : c.accentIcon} />
+      </View>
+      <View style={[styles.rowBody, !last && styles.divider]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.label, row.danger && { color: c.danger }]} numberOfLines={1}>
+            {row.label}
+          </Text>
+          {row.hint ? (
+            <Text style={styles.hint} numberOfLines={1}>
+              {row.hint}
+            </Text>
+          ) : null}
+        </View>
+        {row.value ? <Text style={styles.value}>{row.value}</Text> : null}
+        {row.soon ? <Text style={styles.soon}>Soon</Text> : null}
+        {row.onPress && !row.danger ? (
+          <Forward width={16} height={16} color={c.textSecondary} />
+        ) : null}
+      </View>
+    </View>
+  );
+
+  if (!row.onPress) {
+    return <View accessibilityLabel={row.soon ? `${row.label}, coming soon` : undefined}>{content(false)}</View>;
+  }
+  return (
+    <Pressable onPress={row.onPress} accessibilityRole="button" accessibilityLabel={row.label}>
+      {({ pressed }) => content(pressed)}
+    </Pressable>
+  );
+}
+
+function Section({ title, rows }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={{ gap: 8 }}>
+      {title ? <Text style={styles.sectionTitle}>{title}</Text> : null}
+      <View style={styles.card}>
+        {rows.map((row, i) => (
+          <SettingRow key={row.label} row={row} last={i === rows.length - 1} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Settings follows the teacher's dark mode choice. */
+function SettingScreen() {
+  return (
+    <ThemeScope>
+      <SettingContent />
+    </ThemeScope>
+  );
+}
+
+function SettingContent() {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(c);
+  const router = useRouter();
+  const user = useSelector((state) => state.auth.user);
+  const name = getDisplayName(user);
+  const teaching = getTeachingLine(user);
+  const handle = usernameHandle(user?.username);
+  const themeChoice = useThemePreference();
+  const sections = buildSections(router, themeChoice);
+
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/Home");
+  };
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+            <Back width={22} height={22} color={c.textPrimary} />
+          </Pressable>
+          <Text style={styles.title} accessibilityRole="header">
+            Settings
+          </Text>
+        </View>
+
+        <View style={[styles.card, styles.profile]}>
+          <Avatar
+            sources={getAvatarSources(user)}
+            initials={getInitials(user?.first_name, user?.last_name, user?.name)}
+            size={52}
+            accessibilityLabel={name ? `${name}'s profile picture` : "Profile picture"}
+          />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.name} numberOfLines={1}>
+              {name || "Teacher"}
+            </Text>
+            {handle ? (
+              <Text style={styles.handle} numberOfLines={1}>
+                {handle}
+              </Text>
+            ) : null}
+            {teaching ? (
+              <Text style={styles.hint} numberOfLines={1}>
+                {teaching}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        <AccountActivationCard teacherId={user?.id} />
+
+        {sections.map((section, i) => (
+          <Section key={section.title ?? `section-${i}`} title={section.title} rows={section.rows} />
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+export default SettingScreen;
+
+const makeStyles = (c) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.page },
+  content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
+  // The title is centred on the screen, not in the space left by the back
+  // button, so the button sits on top of the row at the left edge.
+  header: { minHeight: 44, justifyContent: "center" },
+  back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary, textAlign: "center" },
+  sectionTitle: {
+    fontFamily: "Poppins_500Medium",
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: c.textSecondary,
+    paddingHorizontal: 4,
+  },
+  card: {
+    backgroundColor: c.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.border,
+    overflow: "hidden",
+  },
+  profile: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
+  name: { fontFamily: "Poppins_700Bold", fontSize: 17, lineHeight: 24, color: c.textPrimary },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16 },
+  rowPressed: { backgroundColor: c.scheme === "dark" ? "#1f1f23" : c.pressed },
+  iconTile: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, paddingVertical: 10, paddingRight: 16 },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+  label: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 20, color: c.textPrimary },
+  handle: { fontFamily: "Poppins_600SemiBold", fontSize: 13, lineHeight: 18, color: c.scheme === "dark" ? c.primaryText : c.primary },
+  hint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.textSecondary },
+  value: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
+  soon: {
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: 11,
+    color: c.textSecondary,
+    backgroundColor: c.soonBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    overflow: "hidden",
+  },
+  });
