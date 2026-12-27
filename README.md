@@ -110,13 +110,32 @@ or yarn install
 ``
 
 3. Configure environment variables (if applicable):
-``cp .env.example .env``
+``cp .env.example .env.local`` (only needed to use another API than production)
 
 #### Run the Application
 1. Start the Expo development server:
 ``expo start``
 
 2. **Open on your device:** Scan the QR code displayed in your terminal with the Expo Go app on your phone, or click to run on an iOS simulator or Android emulator from the Expo Dev Tools UI in your browser.
+
+## PROJECT STRUCTURE
+Organized like the SSS Students app:
+
+| Folder | What it holds |
+|---|---|
+| `app/` | Screens (Expo Router): `(auth)` sign-in, `(tabs)` main tabs, `setting` |
+| `assets/` | `icons`, `images`, `mockups` |
+| `axios/` | API clients: `axios.js` (signed out), `authAxios.js` (signed in) |
+| `components/` | UI by area: `auth`, `home`, `navigation`, `settings`, `ui` |
+| `constants/` | API addresses, colours, spacing, typography |
+| `context/` | `authContext.jsx`: the whole sign-in, reset and sign-out flow |
+| `features/`, `store/` | Redux slices and the persisted store |
+| `hooks/` | `api/` query hooks, and app hooks |
+| `services/` | API calls |
+| `sheets/` | Bottom sheets |
+| `styles/`, `theme/` | Shared styles, light and dark palettes |
+| `utils/` | Helpers |
+| `scripts/` | Tests: `npm run test:auth-inputs` |
 
 ## USAGE
 Once the SSS Teachers application is successfully running on your device or emulator:
@@ -125,9 +144,10 @@ Once the SSS Teachers application is successfully running on your device or emul
 
 2. **Log In:**
 - Open the SSS Teacher App on your mobile device.
-- You'll use the same username and password that you use to log into the main Smart School Suite web portal.
-- Enter your assigned teacher username and password into the respective fields.
-- Tap the "Login" button
+- Enter the email and password of your teacher account, then tap "Login".
+- Enter the 6-digit code sent to your email.
+- Your school must have activated your teacher account. Without an active activation the app shows how to get it activated.
+- Forgot your password, or signing in for the first time? Use "Forgot password?" to set one with a code sent to your email.
 
 3. **Navigate & Interact:**
 - Exploring your dashboard which provides a snapshot of upcoming classes, pending assignments, important announcements, and quick links to frequently used sections.
@@ -137,9 +157,9 @@ Once the SSS Teachers application is successfully running on your device or emul
 - Track Progress: Get an overview of assignment statuses (assigned, submitted, graded).
 
 ## SCREENSHOTS/DEMOS
-![Home screen](./assets/mockup%20images/image3.png)
+![Home screen](./assets/mockups/mockup-image3.png)
 
-![Courses](./assets/mockup%20images/image1.png)
+![Courses](./assets/mockups/mockup-image1.png)
 
 
 
