@@ -1,5 +1,5 @@
 // Pure helpers for the sign-in screens (no imports, so they can be tested
-// with plain Node: npm run test:auth-inputs).
+// with plain Node: npm test).
 
 /**
  * How far to scroll so a field whose window position is [top, bottom] sits

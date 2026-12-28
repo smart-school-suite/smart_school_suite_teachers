@@ -123,10 +123,10 @@ Organized like the SSS Students app:
 
 | Folder | What it holds |
 |---|---|
-| `app/` | Screens (Expo Router): `(auth)` sign-in, `(tabs)` main tabs, `setting` |
+| `app/` | Screens (Expo Router): `(auth)` sign-in, `(tabs)` Home, Semester, Schedule, Exams and Courses, `exam`, `event`, `notification`, `setting` |
 | `assets/` | `icons`, `images`, `mockups` |
 | `axios/` | API clients: `axios.js` (signed out), `authAxios.js` (signed in) |
-| `components/` | UI by area: `auth`, `home`, `navigation`, `settings`, `ui` |
+| `components/` | UI by area: `auth`, `home`, `schedule`, `exam`, `course`, `navigation`, `settings`, `skeleton`, `ui` |
 | `constants/` | API addresses, colours, spacing, typography |
 | `context/` | `authContext.jsx`: the whole sign-in, reset and sign-out flow |
 | `features/`, `store/` | Redux slices and the persisted store |
@@ -135,7 +135,7 @@ Organized like the SSS Students app:
 | `sheets/` | Bottom sheets |
 | `styles/`, `theme/` | Shared styles, light and dark palettes |
 | `utils/` | Helpers |
-| `scripts/` | Tests: `npm run test:auth-inputs` |
+| `scripts/` | Tests: `npm test` |
 
 ## USAGE
 Once the SSS Teachers application is successfully running on your device or emulator:

@@ -25,6 +25,10 @@ const AppContent = () => {
         <Stack.Protected guard={isAuthenticated} redirectTo="/Login">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="setting" />
+          <Stack.Screen name="notification" />
+          <Stack.Screen name="event/[eventId]" />
+          <Stack.Screen name="exam/exam-timetable" />
+          <Stack.Screen name="exam/resit-timetable" />
         </Stack.Protected>
         {/* Sign-in screens: left automatically once the teacher is signed in.
             redirectTo matters on every cold start: the launcher opens the app
