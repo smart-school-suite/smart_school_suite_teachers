@@ -16,9 +16,11 @@ try {
   copyFileSync(join(here, "authInputs.test.mjs"), join(work, "authInputs.test.mjs"));
   copyFileSync(join(here, "..", "..", "utils", "accountActivation.js"), join(work, "accountActivation.mjs"));
   copyFileSync(join(here, "accountActivation.test.mjs"), join(work, "accountActivation.test.mjs"));
+  copyFileSync(join(here, "..", "..", "utils", "schoolBranches.js"), join(work, "schoolBranches.mjs"));
+  copyFileSync(join(here, "schoolBranches.test.mjs"), join(work, "schoolBranches.test.mjs"));
   const run = spawnSync(
     process.execPath,
-    ["--test", join(work, "authInputs.test.mjs"), join(work, "accountActivation.test.mjs")],
+    ["--test", join(work, "authInputs.test.mjs"), join(work, "accountActivation.test.mjs"), join(work, "schoolBranches.test.mjs")],
     { stdio: "inherit" },
   );
   process.exitCode = run.status ?? 1;

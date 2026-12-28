@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
   API_KEY: "API-KEY",
   PASSWORD_OTP_TOKEN_HEADER: "PASSWORD-OTP-TOKEN-HEADER",
   PASSWORD_RESET_TOKEN: "PASSWORD-RESET-TOKEN",
+  // The school branch chosen in Settings, for teachers who work in several.
+  SCHOOL_BRANCH: "SCHOOL-BRANCH",
 };
 
 // expo-secure-store has no web implementation; the web build uses

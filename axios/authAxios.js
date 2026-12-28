@@ -2,6 +2,7 @@ import axios from "axios";
 import { API_TIMEOUT_MS, API_URL } from "../constants/api";
 import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
 import { isInactiveError } from "../utils/accountActivation";
+import { BRANCH_HEADER, isBranchLost } from "../utils/schoolBranches";
 
 const axiosInstance = axios.create({
   baseURL: API_URL,
@@ -22,15 +23,25 @@ export const setInactiveHandler = (handler) => {
   inactiveHandler = handler;
 };
 
+// Set by the AuthProvider: the chosen school branch can't be used any more, so
+// the app continues in another one and has to load that branch's data.
+let branchLostHandler = null;
+export const setBranchLostHandler = (handler) => {
+  branchLostHandler = handler;
+};
+
 axiosInstance.interceptors.request.use(async (config) => {
-  const [apiKey, authToken] = await Promise.all([
+  const [apiKey, authToken, branchId] = await Promise.all([
     secureStorage.getItem(STORAGE_KEYS.API_KEY),
     secureStorage.getItem(STORAGE_KEYS.AUTH_TOKEN),
+    secureStorage.getItem(STORAGE_KEYS.SCHOOL_BRANCH),
   ]);
 
   config.headers = config.headers ?? {};
   if (apiKey) config.headers["API-KEY"] = apiKey;
   if (authToken) config.headers["Authorization"] = `Bearer ${authToken}`;
+  // A request can name a branch itself (switching tries the new one first).
+  if (branchId && !config.branchDropped && !config.headers[BRANCH_HEADER]) config.headers[BRANCH_HEADER] = branchId;
   config.headers["Accept"] = "application/json";
   // Uploads (FormData) keep the multipart type axios gives them, with its boundary.
   const isUpload = typeof FormData !== "undefined" && config.data instanceof FormData;
@@ -42,7 +53,23 @@ axiosInstance.interceptors.request.use(async (config) => {
 
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    // The branch the app works in was closed to the teacher: try again without
+    // it, and the API answers for another of their branches if one is open.
+    // Trying out a branch (tryBranch) leaves the current one as it is.
+    if (isBranchLost(error) && !error.config.tryBranch) {
+      const lost = error.config.headers[BRANCH_HEADER];
+      if ((await secureStorage.getItem(STORAGE_KEYS.SCHOOL_BRANCH)) === lost) {
+        await secureStorage.removeItem(STORAGE_KEYS.SCHOOL_BRANCH);
+        // Not awaited: it loads the teacher again through this client.
+        Promise.resolve(branchLostHandler?.()).catch(() => {});
+      }
+      const config = { ...error.config, branchDropped: true };
+      config.headers = { ...error.config.headers };
+      delete config.headers[BRANCH_HEADER];
+      return axiosInstance.request(config);
+    }
+    if (error?.config?.tryBranch && error.response?.status === 403) return Promise.reject(error);
     if (
       error?.response?.status === 401 &&
       typeof unauthorizedHandler === "function"

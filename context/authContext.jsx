@@ -11,12 +11,13 @@ import React, {
 import { useDispatch, useSelector } from "react-redux";
 import axios from "../axios/axios";
 import { router as appRouter } from "expo-router";
-import authAxios, { setInactiveHandler, setUnauthorizedHandler } from "../axios/authAxios";
+import authAxios, { setBranchLostHandler, setInactiveHandler, setUnauthorizedHandler } from "../axios/authAxios";
 import { inactiveInfo, isInactiveError } from "../utils/accountActivation";
 import {
   handleSetAuthUser,
   handleSetUserLogout,
 } from "../features/slices/authSlice";
+import { getTeacherInBranch } from "../services/account";
 import { getApiErrorMessage, isValidEmail } from "../utils/safe";
 import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
 
@@ -49,6 +50,7 @@ const initialErrors = {
   passwordReset: null,
   passwordResetOtp: null,
   changePassword: null,
+  switchBranch: null,
 };
 
 const initialLoading = {
@@ -59,6 +61,7 @@ const initialLoading = {
   passwordResetOtp: false,
   changePassword: false,
   logout: false,
+  switchBranch: false,
 };
 
 export const AuthProvider = ({ children }) => {
@@ -501,6 +504,39 @@ export const AuthProvider = ({ children }) => {
     }
   }, [dispatch]);
 
+  // The chosen branch was closed to the teacher; the API already answers for
+  // another one, so load who they are there and drop the old branch's data.
+  useEffect(() => {
+    setBranchLostHandler(async () => {
+      await getAuthenticatedUser();
+      await queryClient.resetQueries();
+    });
+    return () => setBranchLostHandler(null);
+  }, [getAuthenticatedUser, queryClient]);
+
+  /** Work in another of the teacher's school branches. Nothing changes unless it can be opened. */
+  const switchBranch = useCallback(
+    (branchId) =>
+      run("switchBranch", async () => {
+        setError("switchBranch", null);
+        try {
+          const user = await getTeacherInBranch(branchId);
+          const saved = user?.id && (await secureStorage.setItem(STORAGE_KEYS.SCHOOL_BRANCH, branchId));
+          if (!saved) {
+            setError("switchBranch", "Could not open this school. Please try again.");
+            return false;
+          }
+          dispatch(handleSetAuthUser({ user }));
+          await queryClient.resetQueries();
+          return true;
+        } catch (error) {
+          setError("switchBranch", getApiErrorMessage(error, "Could not open this school. Please try again."));
+          return false;
+        }
+      }),
+    [run, setError, dispatch, queryClient]
+  );
+
   const contextValue = useMemo(
     () => ({
       authError,
@@ -521,8 +557,10 @@ export const AuthProvider = ({ children }) => {
       handleChangePassword,
       handleLogout,
       getAuthenticatedUser,
+      switchBranch,
     }),
     [
+      switchBranch,
       inactiveAccount,
       clearInactiveAccount,
       authError,
