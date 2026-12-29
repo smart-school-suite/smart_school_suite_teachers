@@ -1,17 +1,22 @@
-import { Skeleton } from "moti/skeleton";
 import { View } from "react-native";
 import { useColors } from "../../theme/ThemeScope";
 
-/** Placeholder for the Semester tab while it loads: the current semester's card, then the list. */
-export default function SemesterScreenSkeleton() {
-  const mode = useColors().scheme;
+/** Still placeholders while the Semester tab, or a semester's times, load. */
+function Blocks({ sizes }) {
+  const c = useColors();
   return (
-    <View style={{ gap: 20 }} accessibilityLabel="Loading" accessibilityRole="progressbar">
-      <Skeleton colorMode={mode} width="100%" height={340} radius={20} />
-      <View style={{ gap: 10 }}>
-        <Skeleton colorMode={mode} width={120} height={18} />
-        <Skeleton colorMode={mode} width="100%" height={160} radius={20} />
-      </View>
+    <View style={{ gap: 12 }} accessibilityLabel="Loading" accessibilityRole="progressbar">
+      {sizes.map(([width, height], i) => (
+        <View key={i} style={{ width, height, borderRadius: Math.min(16, height / 2), backgroundColor: c.chip }} />
+      ))}
     </View>
   );
 }
+
+const SCREEN = [["100%", 48], [180, 20], ["100%", 150], ["100%", 150], ["100%", 150]];
+const TIMES = [["70%", 20], ["100%", 40], ["100%", 420]];
+
+export default function SemesterScreenSkeleton() {
+  return <Blocks sizes={SCREEN} />;
+}
+export const PreferredTimesSkeleton = () => <Blocks sizes={TIMES} />;

@@ -123,10 +123,10 @@ Organized like the SSS Students app:
 
 | Folder | What it holds |
 |---|---|
-| `app/` | Screens (Expo Router): `(auth)` sign-in, `(tabs)` Home, Semester, Schedule, Exams and Courses, `exam`, `event`, `notification`, `setting` |
+| `app/` | Screens (Expo Router): `(auth)` sign-in, `(tabs)` Home, Semester, Schedule, Exams and Courses, `preferred-times`, `exam`, `event`, `notification`, `setting` |
 | `assets/` | `icons`, `images`, `mockups` |
 | `axios/` | API clients: `axios.js` (signed out), `authAxios.js` (signed in) |
-| `components/` | UI by area: `auth`, `home`, `schedule`, `exam`, `course`, `navigation`, `settings`, `skeleton`, `ui` |
+| `components/` | UI by area: `auth`, `home`, `semester`, `schedule`, `exam`, `course`, `navigation`, `settings`, `skeleton`, `ui` |
 | `constants/` | API addresses, colours, spacing, typography |
 | `context/` | `authContext.jsx`: the whole sign-in, reset and sign-out flow |
 | `features/`, `store/` | Redux slices and the persisted store |

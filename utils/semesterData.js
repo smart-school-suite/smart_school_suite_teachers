@@ -1,7 +1,7 @@
 // Turns GET school-semester/teacher/semesters into what the Semester tab
-// shows: the teacher's semester now, and every semester grouped by school year.
+// shows: the teacher's semesters, one per class, under the school they are at.
 import { semesterLabel } from "./courseData";
-import { classLabel } from "./teaching";
+import { branchLabel, classLabel } from "./teaching";
 
 const DAY = 86400000;
 
@@ -19,7 +19,6 @@ export const formatDay = (d, withYear = false) =>
 
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / DAY);
-const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /** The status from the dates when the API gives none. */
 const statusFrom = (start, end, today) => {
@@ -29,10 +28,13 @@ const statusFrom = (start, end, today) => {
   return null;
 };
 
+const PREFERRED = ["open", "not_used", "published", "ended"];
+
 /**
- * One API row -> {
- *   id, name, schoolYear, branch, classes, start, end, status,
- *   isCurrent, timetablePublished, courses, credits,
+ * One API row (a class and semester) -> {
+ *   id, specialty, level, title, name, schoolYear, branch, courses,
+ *   start, end, status, timetablePublished,
+ *   preferred: { status: "open" | "not_used" | "published" | "ended", times },
  *   totalDays, daysDone, daysLeft, daysToStart, progress (0..1),
  * }
  */
@@ -43,27 +45,29 @@ export function toSemester(raw, now = new Date()) {
   const status = ["upcoming", "ongoing", "finished"].includes(raw?.status) ? raw.status : statusFrom(start, end, today);
   const totalDays = start && end ? Math.max(1, daysBetween(start, end) + 1) : null;
   const daysDone = totalDays === null ? null : Math.min(totalDays, Math.max(0, daysBetween(start, today) + 1));
+  const preferred = raw?.preferred_times;
   return {
     id: String(raw?.id ?? ""),
+    specialty: String(raw?.specialty_name ?? "").trim() || "Specialty",
+    level: String(raw?.level_name ?? "").trim(),
+    title: classLabel(raw) || "Specialty",
     name: semesterLabel(raw?.semester_name),
-    order: num(raw?.semester_count),
     schoolYear: raw?.school_year ? String(raw.school_year) : null,
     branch: raw?.school_branch ?? null,
-    // The classes the teacher has in it; each has its own dates.
-    classes: (Array.isArray(raw?.classes) ? raw.classes : []).map((c) => ({
-      id: String(c.school_semester_id ?? c.specialty_id),
-      name: classLabel(c),
-      start: parseDay(c.start_date),
-      end: parseDay(c.end_date),
-      courses: num(c.courses_count),
+    courses: (Array.isArray(raw?.courses) ? raw.courses : []).map((c) => ({
+      id: String(c?.id),
+      code: String(c?.course_code ?? ""),
+      title: String(c?.course_title ?? ""),
     })),
     start,
     end,
     status,
-    isCurrent: raw?.is_current === true,
     timetablePublished: raw?.timetable_published === true,
-    courses: num(raw?.courses_count),
-    credits: num(raw?.total_credits),
+    preferred: {
+      // An unknown status must not invite choosing times that can't be saved.
+      status: PREFERRED.includes(preferred?.status) ? preferred.status : "not_used",
+      times: Array.isArray(preferred?.times) ? preferred.times : [],
+    },
     totalDays,
     daysDone: status === "upcoming" ? 0 : status === "finished" ? totalDays : daysDone,
     daysLeft: end ? Math.max(0, daysBetween(today, end)) : null,
@@ -72,32 +76,80 @@ export function toSemester(raw, now = new Date()) {
   };
 }
 
-/**
- * The API body -> { current, years: [{ id, title, semesters }] }.
- * The API sends the newest school year first, then semesters in order; that
- * order is kept.
- */
-export function toSemesterOverview(body, now = new Date()) {
-  const rows = Array.isArray(body?.data) ? body.data : Array.isArray(body) ? body : [];
-  const semesters = rows.filter((r) => r?.id).map((r) => toSemester(r, now));
-  const years = [];
-  for (const s of semesters) {
-    const key = s.schoolYear ?? "unknown";
-    let year = years.find((y) => y.id === key);
-    if (!year) {
-      year = {
-        id: key,
-        title: s.schoolYear ? `${s.schoolYear} school year` : "School year",
-        semesters: [],
-      };
-      years.push(year);
-    }
-    year.semesters.push(s);
+// Those whose times can still be chosen come first, then running, then the
+// next to start, then the last to end.
+const RANK = { ongoing: 1, upcoming: 2, finished: 4 };
+const rank = (s) => (s.preferred.status === "open" ? 0 : (RANK[s.status] ?? 3));
+const byRelevance = (a, b) =>
+  rank(a) - rank(b) ||
+  (a.status === "finished" ? (b.end ?? 0) - (a.end ?? 0) : (a.start ?? 0) - (b.start ?? 0)) ||
+  a.title.localeCompare(b.title);
+
+/** The API body -> [{ id, branch, semesters }], one per school, in the API's order. */
+export function toSchools(body, now = new Date()) {
+  const schools = new Map();
+  for (const row of Array.isArray(body?.data) ? body.data : []) {
+    if (!row?.id) continue;
+    const s = toSemester(row, now);
+    const id = String(s.branch?.id ?? "school");
+    if (!schools.has(id)) schools.set(id, { id, branch: s.branch, semesters: [] });
+    schools.get(id).semesters.push(s);
   }
-  return { current: semesters.find((s) => s.isCurrent) ?? null, years, count: semesters.length };
+  return [...schools.values()].map((school) => ({ ...school, semesters: school.semesters.sort(byRelevance) }));
 }
 
+const keepIn = (schools, keep) =>
+  schools
+    .map((school) => ({ ...school, semesters: school.semesters.filter((s) => keep(s, school)) }))
+    .filter((school) => school.semesters.length);
+
+/** Every word typed must be in the specialty, level, semester, school year, school or a course. */
+export function searchSchools(schools, query) {
+  const words = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return schools;
+  return keepIn(schools, (s) => {
+    const text = [
+      s.title,
+      s.name,
+      s.schoolYear,
+      branchLabel(s.branch),
+      s.branch?.school_name,
+      ...s.courses.flatMap((c) => [c.code, c.title]),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}
+
+const TABS = [
+  { id: "all", label: "All" },
+  { id: "ongoing", label: "Ongoing" },
+  { id: "upcoming", label: "Upcoming" },
+  { id: "finished", label: "Ended" },
+];
+export const inTab = (schools, tab) => (tab === "all" ? schools : keepIn(schools, (s) => s.status === tab));
+export const countSemesters = (schools) => schools.reduce((sum, school) => sum + school.semesters.length, 0);
+/** "All" and each status some semester has, with how many. */
+export const toStatusTabs = (schools) =>
+  TABS.map((t) => ({ ...t, count: countSemesters(inTab(schools, t.id)) })).filter((t) => t.count);
+
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** "5 semesters at 2 schools" */
+export const teachingSummary = (schools) => {
+  const count = countSemesters(schools);
+  if (!count) return "";
+  return `${plural(count, "semester")}${schools.length > 1 ? ` at ${schools.length} schools` : ""}`;
+};
+
+/** "12 Jan – 30 May 2026"; the year shows once when both dates share it. */
+export const dateRange = (s) => {
+  if (!s.start && !s.end) return "Dates not set yet";
+  if (!s.start || !s.end) return s.start ? `From ${formatDay(s.start, true)}` : `Until ${formatDay(s.end, true)}`;
+  const sameYear = s.start.getFullYear() === s.end.getFullYear();
+  return `${formatDay(s.start, !sameYear)} – ${formatDay(s.end, true)}`;
+};
 
 /** "Ongoing", "Starts in 3 days", "Ended" ... for the status pill. */
 export function semesterStatusLabel(s) {
@@ -111,17 +163,18 @@ export function semesterStatusLabel(s) {
   return "No dates yet";
 }
 
-/** The line under the progress bar of the current semester. */
+/** "Week 13 of 18 · 32 days left" while the semester runs. */
 export function semesterProgressLine(s) {
-  if (s.status === "ongoing" && s.totalDays) {
-    const week = Math.max(1, Math.ceil(s.daysDone / 7));
-    const weeks = Math.max(week, Math.ceil(s.totalDays / 7));
-    const left = s.daysLeft === 0 ? "ends today" : `${plural(s.daysLeft, "day")} left`;
-    return `Week ${week} of ${weeks} · ${left}`;
-  }
-  if (s.status === "upcoming" && s.totalDays) return `${plural(Math.ceil(s.totalDays / 7), "week")} long`;
-  if (s.status === "finished") return "This semester has ended";
-  return null;
+  if (s.status !== "ongoing" || !s.totalDays) return null;
+  const week = Math.max(1, Math.ceil(s.daysDone / 7));
+  const weeks = Math.max(week, Math.ceil(s.totalDays / 7));
+  return `Week ${week} of ${weeks} · ${s.daysLeft === 0 ? "ends today" : `${plural(s.daysLeft, "day")} left`}`;
 }
 
-export const courseLine = (s) => (s.courses ? `${plural(s.courses, "course")} · ${plural(s.credits, "credit")}` : "No courses yet");
+/** Why the preferred times can't be changed, or null when they can. */
+export const closedReason = (s) =>
+  ({
+    ended: "This semester has ended, so times can no longer be changed.",
+    published: "The timetable is out, so times can no longer be changed.",
+    not_used: "This school plans its timetables without teachers’ preferred times.",
+  })[s?.preferred?.status] ?? null;

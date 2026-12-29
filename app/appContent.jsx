@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
+import { SCREEN_MOTION } from "../constants/motion";
 
 const AppContent = () => {
   const router = useRouter();
@@ -27,6 +28,7 @@ const AppContent = () => {
           <Stack.Screen name="setting" />
           <Stack.Screen name="notification" />
           <Stack.Screen name="event/[eventId]" />
+          <Stack.Screen name="preferred-times/[schoolSemesterId]" options={SCREEN_MOTION} />
           <Stack.Screen name="exam/exam-timetable" />
           <Stack.Screen name="exam/resit-timetable" />
         </Stack.Protected>
