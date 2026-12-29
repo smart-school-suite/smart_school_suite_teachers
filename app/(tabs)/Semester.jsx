@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,14 +8,14 @@ import { useSelector } from "react-redux";
 import { SchoolLine } from "../../assets/icons/SchoolLine";
 import SemesterCard from "../../components/semester/SemesterCard";
 import SemesterScreenSkeleton from "../../components/skeleton/SemesterScreenSkeleton";
-import FilterTab from "../../components/ui/FilterTab";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import SearchField from "../../components/ui/SearchField";
+import SegmentedControl from "../../components/ui/SegmentedControl";
 import { MOTION } from "../../constants/motion";
 import { useTeacherSemesters } from "../../hooks/api/semester/useTeacherSemesters";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
-import { countSemesters, inTab, searchSchools, teachingSummary, toSchools, toStatusTabs } from "../../utils/semesterData";
+import { inTab, searchSchools, semesterCount, STATUS_TABS, toSchools } from "../../utils/semesterData";
 import { branchLabel } from "../../utils/teaching";
 
 /** The teacher's semesters at each of their schools, and their preferred times for each. */
@@ -27,6 +27,23 @@ export default function SemesterScreen() {
   );
 }
 
+/** Opens the choice of school. Filled in while one school is in focus. */
+function ScopeButton({ focus, onPress }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={`Choose school, now ${focus ? branchLabel(focus.branch) || "one school" : "all schools"}`}
+      style={({ pressed }) => [styles.scope, focus && styles.scopeOn, pressed && { opacity: 0.7 }]}
+    >
+      <SchoolLine width={22} height={22} color={focus ? c.onPrimary : c.accentIcon} />
+    </Pressable>
+  );
+}
+
 function SemesterContent() {
   const router = useRouter();
   const c = useColors();
@@ -35,19 +52,20 @@ function SemesterContent() {
   const user = useSelector((state) => state.auth.user);
   const { data, isLoading, isError, error, refetch, isRefetching } = useTeacherSemesters(user?.id);
   const [tab, setTab] = useState("all");
+  const [schoolId, setSchoolId] = useState(null);
   const [query, setQuery] = useState("");
   const searching = query.trim().length > 0;
 
   const schools = useMemo(() => toSchools(data), [data]);
-  const matches = useMemo(() => searchSchools(schools, query), [schools, query]);
-  // The tabs stay put while searching; their counts say how many match.
-  const tabs = useMemo(
-    () => toStatusTabs(schools).map((t) => ({ ...t, count: countSemesters(inTab(matches, t.id)) })),
-    [schools, matches],
-  );
-  const activeTab = tabs.some((t) => t.id === tab) ? tab : "all";
-  const visible = inTab(matches, activeTab);
+  // The school in focus, or null for all of them (also once it has gone).
+  const focus = schools.find((school) => school.id === schoolId) ?? null;
+  const visible = useMemo(() => {
+    const scoped = focus ? [focus] : schools;
+    return inTab(searchSchools(scoped, query), tab);
+  }, [schools, focus, query, tab]);
 
+  const chooseSchool = () =>
+    SheetManager.show("school-scope-sheet", { payload: { schools, value: focus?.id ?? null, onChange: setSchoolId } });
   const openTimes = (semester) => router.push(`/preferred-times/${encodeURIComponent(semester.id)}`);
   const openSemester = (semester) =>
     SheetManager.show("semester-sheet", { payload: { semester, onTimes: () => openTimes(semester) } });
@@ -70,10 +88,17 @@ function SemesterContent() {
         }
       >
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
-            Semester
-          </Text>
-          {schools.length ? <Text style={styles.subtitle}>{teachingSummary(schools)}</Text> : null}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.title} accessibilityRole="header">
+              Semester
+            </Text>
+            {schools.length ? (
+              <Text style={styles.subtitle}>
+                {`${focus ? focus.branch?.abbreviation || branchLabel(focus.branch) || "Your school" : "All schools"} · ${semesterCount(focus ? [focus] : schools)}`}
+              </Text>
+            ) : null}
+          </View>
+          {schools.length ? <ScopeButton focus={focus} onPress={chooseSchool} /> : null}
         </View>
 
         {isLoading || !user?.id ? (
@@ -88,22 +113,10 @@ function SemesterContent() {
               placeholder="Search specialty, school or course"
               accessibilityLabel="Search semesters"
             />
-            {tabs.length > 2 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.tabs}
-                style={styles.tabsScroller}
-                accessibilityRole="tablist"
-              >
-                {tabs.map((t) => (
-                  <FilterTab key={t.id} label={t.label} count={t.count} selected={activeTab === t.id} onPress={() => setTab(t.id)} />
-                ))}
-              </ScrollView>
-            ) : null}
+            <SegmentedControl segments={STATUS_TABS} value={tab} onChange={setTab} accessibilityLabel="Filter semesters" />
 
             {visible.map((school) => (
-              <Animated.View key={`${activeTab}-${school.id}`} entering={FadeIn.duration(MOTION)} style={styles.group}>
+              <Animated.View key={`${tab}-${school.id}`} entering={FadeIn.duration(MOTION)} style={styles.group}>
                 <View style={styles.school} accessible accessibilityRole="header">
                   <SchoolLine width={20} height={20} color={c.accentIcon} />
                   <Text style={styles.schoolName}>{branchLabel(school.branch) || "Your school"}</Text>
@@ -121,8 +134,12 @@ function SemesterContent() {
 
             {!visible.length ? (
               <EmptyState
-                title="No semesters found"
-                message={searching ? `Nothing matches “${query.trim()}”. Try a specialty, a school or a course code.` : "Nothing to show here."}
+                title={searching ? "No semesters found" : `No ${tab} semesters`}
+                message={
+                  searching
+                    ? `Nothing here matches “${query.trim()}”. Try a specialty, a course code, or another tab or school.`
+                    : "Your other semesters are under All."
+                }
               />
             ) : null}
           </>
@@ -137,14 +154,23 @@ function SemesterContent() {
 const makeStyles = (c) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.page },
-    scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32, gap: 16 },
+    scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 16 },
     // Same header as the other tabs.
-    header: { gap: 2 },
+    header: { flexDirection: "row", alignItems: "center", gap: 16 },
+    scope: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.card,
+    },
+    scopeOn: { backgroundColor: c.primary, borderColor: c.primary },
     title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.textPrimary },
     subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
-    tabsScroller: { marginHorizontal: -20, flexGrow: 0 },
-    tabs: { columnGap: 8, paddingHorizontal: 20 },
-    group: { gap: 12, marginTop: 4 },
+    group: { gap: 16, marginTop: 8 },
     school: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
     schoolName: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 20, color: c.textPrimary },
   });

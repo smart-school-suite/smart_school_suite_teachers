@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { useThemedStyles } from "../../theme/ThemeScope";
 
 const PAD = 4;
@@ -18,7 +19,7 @@ export default function SegmentedControl({ segments, value, onChange, accessibil
   const x = useSharedValue(0);
 
   useEffect(() => {
-    x.value = withTiming(index * segmentWidth, { duration: 220 });
+    x.value = withTiming(index * segmentWidth, { duration: MOTION });
   }, [index, segmentWidth, x]);
 
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
