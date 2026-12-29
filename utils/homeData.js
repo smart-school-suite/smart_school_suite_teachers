@@ -1,0 +1,69 @@
+// Turns backend responses into what the
+// Home screen shows. Every function tolerates missing or partial data.
+import { richTextOrEmpty, richTextToPlain } from "./richText";
+import { fromDateKey, toDateKey } from "./schedule";
+
+/** Laravel may hand JSON columns back still encoded as a string. */
+const parseJson = (value, fallback) => {
+  if (typeof value !== "string") return value ?? fallback;
+  try {
+    return JSON.parse(value) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+/** Teacher announcements response -> flat list the cards and sheet use, newest first. */
+export function toAnnouncements(rows) {
+  return (Array.isArray(rows) ? rows : [])
+    .map((row) => {
+      const a = row?.announcement ?? row;
+      if (!a?.id) return null;
+      const label = a.announcement_label ?? null;
+      const tags = parseJson(a.tags, []);
+      return {
+        id: a.id,
+        title: a.title ?? "",
+        // Written in a rich text editor: plain text for the card, HTML for the sheet.
+        content: richTextToPlain(a.content),
+        contentHtml: richTextOrEmpty(a.content),
+        published_at: a.published_at ?? a.created_at ?? null,
+        expires_at: a.expires_at ?? null,
+        label: label?.name ?? "info",
+        labelColor: parseJson(label?.color, null),
+        category: a.announcement_category?.name ?? null,
+        tags: (Array.isArray(tags) ? tags : []).map((t) => (typeof t === "string" ? t : t?.name)).filter(Boolean),
+        seen: Boolean(row?.seen_at),
+        branch: row?.school_branch ?? null,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+}
+
+/**
+ * Announcement labels response -> tab list, "all" first. Labels the teacher
+ * has announcements under come next, in the labels' order; labels with none
+ * are left out. Without a labels response (it failed or is still loading)
+ * the tabs come from the announcements themselves.
+ */
+export function toAnnouncementTabs(labels, announcements = null) {
+  const list = (Array.isArray(labels) ? labels : []).filter((l) => l?.name && l.status !== false);
+  const used = Array.isArray(announcements) ? new Set(announcements.map((a) => a.label)) : null;
+  const names = [...new Set([...list.map((l) => l.name), ...(used ?? [])])]
+    .filter((n) => n !== "all" && (!used || used.has(n)));
+  return ["all", ...names].map((name) => ({
+    id: name,
+    color: parseJson(list.find((l) => l.name === name)?.color, null),
+  }));
+}
+
+/** Teacher exams response -> the next exam that has not ended yet (or null). */
+export function pickUpcomingExam(response, now = new Date()) {
+  const today = toDateKey(now);
+  const exams = (Array.isArray(response) ? response : [])
+    .flatMap((semester) => semester?.exams ?? [])
+    .filter((e) => e?.exam_id && e.start_date && (e.end_date ?? e.start_date) >= today);
+  exams.sort((a, b) => (fromDateKey(a.start_date) ?? 0) - (fromDateKey(b.start_date) ?? 0));
+  return exams[0] ?? null;
+}

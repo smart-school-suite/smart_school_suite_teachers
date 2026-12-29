@@ -15,6 +15,14 @@ export const unstable_settings = {
   anchor: "Home",
 };
 
+const TABS = [
+  { name: "Home", title: "Home" },
+  { name: "Semester", title: "Semester" },
+  { name: "Schedule", title: "Schedule" },
+  { name: "Exam", title: "Exams" },
+  { name: "Course", title: "Courses" },
+] as const;
+
 // A crash inside one tab shows a retry screen instead of closing the app.
 export function ErrorBoundary(props: { error: Error; retry: () => Promise<void> }) {
   return <ErrorFallback {...props} />;
@@ -77,14 +85,17 @@ export default function TabLayout() {
         tabBarStyle,
       }}
     >
-      <Tabs.Screen
-        name={"Home"}
-        options={{
-          title: "Home",
-          ...(dark ? darkTabBar : null),
-          tabBarIcon: ({ color, focused }) => <TabIcon name="Home" color={color} focused={focused} />,
-        }}
-      />
+      {TABS.map(({ name, title }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title,
+            ...(dark ? darkTabBar : null),
+            tabBarIcon: ({ color, focused }) => <TabIcon name={name} color={color} focused={focused} />,
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
