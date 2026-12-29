@@ -13,7 +13,7 @@ function Blocks({ sizes }) {
   );
 }
 
-const SCREEN = [["100%", 48], [180, 20], ["100%", 150], ["100%", 150], ["100%", 150]];
+const SCREEN = [["100%", 48], ["100%", 46], [180, 20], ["100%", 260], ["100%", 260]];
 const TIMES = [["70%", 20], ["100%", 40], ["100%", 420]];
 
 export default function SemesterScreenSkeleton() {

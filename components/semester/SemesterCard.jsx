@@ -3,9 +3,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Forward } from "../../assets/icons/Forward";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { timesSummary } from "../../utils/preferredTimes";
-import { dateRange, semesterProgressLine, semesterStatusLabel } from "../../utils/semesterData";
+import { dateRange, formatDay, semesterProgressLine, semesterStatusLabel } from "../../utils/semesterData";
 import Pill from "../home/Pill";
 import Button from "../ui/Button";
+
+const INSET = 20;
 
 /** Green while running, blue before, neutral once over. */
 export function StatusPill({ semester }) {
@@ -15,6 +17,16 @@ export function StatusPill({ semester }) {
     c.chip,
   ];
   return <Pill label={semesterStatusLabel(semester)} color={tone[0]} backgroundColor={tone[1]} />;
+}
+
+function DateBlock({ label, date }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={{ flex: 1, gap: 2 }} accessible>
+      <Text style={styles.small}>{label}</Text>
+      <Text style={styles.date}>{date ? formatDay(date, true) : "Not set yet"}</Text>
+    </View>
+  );
 }
 
 /** One class's semester. Its preferred times, when they matter, are one tap away. */
@@ -29,16 +41,20 @@ export default function SemesterCard({ semester, onPress, onTimes }) {
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${semester.title}, ${semester.name}, ${semesterStatusLabel(semester)}`}
+        accessibilityLabel={`${semester.title}, ${semester.name}, ${semesterStatusLabel(semester)}, ${dateRange(semester)}`}
         style={({ pressed }) => [styles.top, pressed && { backgroundColor: c.pressed }]}
       >
-        <View style={styles.titleRow}>
+        <StatusPill semester={semester} />
+        <View style={{ gap: 4 }}>
           <Text style={styles.title}>{semester.specialty}</Text>
-          <StatusPill semester={semester} />
+          <Text style={styles.meta}>{[semester.level, semester.name, semester.schoolYear].filter(Boolean).join(" · ")}</Text>
         </View>
-        <Text style={styles.meta}>{[semester.level, semester.name, semester.schoolYear].filter(Boolean).join(" · ")}</Text>
+        <View style={styles.dates}>
+          <DateBlock label="Start date" date={semester.start} />
+          <DateBlock label="End date" date={semester.end} />
+        </View>
         {progress ? (
-          <View style={styles.progress}>
+          <View style={{ gap: 8 }}>
             <View
               style={styles.track}
               accessibilityRole="progressbar"
@@ -48,14 +64,12 @@ export default function SemesterCard({ semester, onPress, onTimes }) {
             </View>
             <Text style={styles.small}>{progress}</Text>
           </View>
-        ) : (
-          <Text style={styles.small}>{dateRange(semester)}</Text>
-        )}
+        ) : null}
       </Pressable>
 
       {open && !summary ? (
         <View style={styles.action}>
-          <Button kind="soft" small icon={CalendarClock} label="Add preferred times" onPress={onTimes} />
+          <Button kind="soft" icon={CalendarClock} label="Add preferred times" onPress={onTimes} />
         </View>
       ) : summary ? (
         <Pressable
@@ -79,27 +93,26 @@ export default function SemesterCard({ semester, onPress, onTimes }) {
 
 const makeStyles = (c) =>
   StyleSheet.create({
-    card: { borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, overflow: "hidden" },
-    top: { padding: 16, gap: 4 },
-    titleRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10 },
-    title: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 16, lineHeight: 24, color: c.textPrimary },
-    meta: { fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 19, color: c.textSecondary },
-    small: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.textSecondary },
-    progress: { gap: 6, marginTop: 8 },
-    track: { height: 6, borderRadius: 999, backgroundColor: c.chip, overflow: "hidden" },
+    card: { borderRadius: 24, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, overflow: "hidden" },
+    // One inset and one gap all through the card.
+    top: { padding: INSET, gap: INSET },
+    title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary },
+    meta: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 21, color: c.textSecondary },
+    small: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 19, color: c.textSecondary },
+    dates: { flexDirection: "row", gap: INSET },
+    date: { fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 22, color: c.textPrimary },
+    track: { height: 8, borderRadius: 999, backgroundColor: c.chip, overflow: "hidden" },
     fill: { height: "100%", borderRadius: 999, backgroundColor: c.success },
-    action: { paddingHorizontal: 16, paddingBottom: 16 },
+    action: { paddingHorizontal: INSET, paddingBottom: INSET },
     times: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
-      minHeight: 60,
-      paddingVertical: 10,
-      paddingHorizontal: 16,
+      padding: INSET,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: c.border,
     },
-    timesLabel: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 17, color: c.textSecondary },
-    timesValue: { fontFamily: "Poppins_600SemiBold", fontSize: 13, lineHeight: 19, color: c.textPrimary },
+    timesLabel: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 19, color: c.textSecondary },
+    timesValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 21, color: c.textPrimary },
     edit: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.primaryText },
   });
