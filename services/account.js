@@ -1,4 +1,5 @@
 import axiosInstance from "../axios/authAxios";
+import { BRANCH_HEADER } from "../utils/schoolBranches";
 
 /**
  * Changes the signed-in teacher's password. The API signs out the teacher's
@@ -7,6 +8,21 @@ import axiosInstance from "../axios/authAxios";
 export const changePassword = async ({ current_password, new_password }) => {
   const response = await axiosInstance.post("auth/teacher/password/change", { current_password, new_password });
   return response.data;
+};
+
+/** The school branches the teacher works in, the one in use marked is_current. */
+export const getSchoolBranches = async () => {
+  const response = await axiosInstance.get("auth/teacher/branches");
+  return response.data?.data ?? [];
+};
+
+/** The teacher as they are in another branch; fails when they can't use it. */
+export const getTeacherInBranch = async (branchId) => {
+  const response = await axiosInstance.get("auth/teacher/me", {
+    headers: { [BRANCH_HEADER]: branchId },
+    tryBranch: true,
+  });
+  return response.data?.data ?? null;
 };
 
 /**

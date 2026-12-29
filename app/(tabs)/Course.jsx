@@ -1,0 +1,160 @@
+import { useMemo, useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SheetManager } from "react-native-actions-sheet";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useSelector } from "react-redux";
+import CourseCard from "../../components/course/CourseCard";
+import SectionHeader from "../../components/home/SectionHeader";
+import { CourseListSkeleteon, CourseScreenTabsSkeleton } from "../../components/skeleton/CourseScreenSkeleton";
+import FilterTab from "../../components/ui/FilterTab";
+import { EmptyState, QueryError } from "../../components/ui/QueryState";
+import SearchField from "../../components/ui/SearchField";
+import { useTeacherCourses } from "../../hooks/api/course/useTeacherCourses";
+import { searchCourseGroups, toCourseGroups, toSemesterTabs } from "../../utils/courseData";
+import { getTeachingLine } from "../../utils/teacher";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { useStatusBarFor } from "../../theme/useStatusBarFor";
+
+/** Courses follow the teacher's dark mode choice. */
+function CourseScreen() {
+  return (
+    <ThemeScope>
+      <CourseContent />
+    </ThemeScope>
+  );
+}
+
+function CourseContent() {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(c);
+  const user = useSelector((state) => state.auth.user);
+  const teachingLine = getTeachingLine(user);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useTeacherCourses(user?.id);
+  const groups = useMemo(() => toCourseGroups(data?.data), [data]);
+  const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
+  const searching = query.trim().length > 0;
+  const matches = useMemo(() => searchCourseGroups(groups, query), [groups, query]);
+  // The tabs stay put while searching; their counts say how many match.
+  const tabs = useMemo(() => {
+    const base = toSemesterTabs(groups);
+    if (!searching) return base;
+    const counts = toSemesterTabs(matches);
+    return base.map((t) => ({ ...t, count: counts.find((m) => m.id === t.id)?.count ?? 0 }));
+  }, [groups, matches, searching]);
+
+  // A tab whose semester has gone (after a refresh) falls back to "All".
+  const activeTab = tabs.some((t) => t.id === tab) ? tab : "all";
+  const visible = activeTab === "all" ? matches : matches.filter((g) => g.semesterId === activeTab);
+  const found = visible.reduce((sum, g) => sum + g.courses.length, 0);
+  const inSemester = activeTab === "all" ? "" : ` in ${tabs.find((t) => t.id === activeTab)?.label ?? "this semester"}`;
+  const open = (course) => SheetManager.show("course-sheet", { payload: course });
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        refreshControl={<RefreshControl
+            refreshing={isRefetching && !isLoading}
+            onRefresh={refetch}
+            tintColor={c.primary}
+            colors={[c.primary]}
+            progressBackgroundColor={c.card}
+          />}
+      >
+        <View style={styles.header}>
+          <Text style={styles.title} accessibilityRole="header">
+            Courses
+          </Text>
+          {teachingLine ? <Text style={styles.subtitle}>{teachingLine}</Text> : null}
+        </View>
+
+        {isLoading || !user?.id ? (
+          <>
+            <CourseScreenTabsSkeleton />
+            <CourseListSkeleteon />
+          </>
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : groups.length ? (
+          <>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.tabs}
+              style={styles.tabsScroller}
+              accessibilityRole="tablist"
+            >
+              {tabs.map((t) => (
+                <FilterTab
+                  key={t.id}
+                  label={t.label}
+                  count={t.count}
+                  selected={activeTab === t.id}
+                  onPress={() => setTab(t.id)}
+                />
+              ))}
+            </ScrollView>
+
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search by course, code or class"
+              accessibilityLabel="Search courses"
+            />
+
+            {searching && found ? (
+              <Text style={styles.resultCount} accessibilityLiveRegion="polite">
+                {`${found} ${found === 1 ? "course matches" : "courses match"} “${query.trim()}”${inSemester}`}
+              </Text>
+            ) : null}
+
+            {searching && !found ? (
+              <EmptyState
+                title="No courses found"
+                message={`Nothing matches “${query.trim()}”${inSemester}. Try a course code like ${
+                  groups[0]?.courses[0]?.code || "SWE201"
+                } or a class.`}
+              />
+            ) : null}
+
+            {visible.map((group) => (
+              <View key={group.semesterId} style={styles.group}>
+                <SectionHeader
+                  title={group.semester}
+                  caption={`${group.courses.length} ${group.courses.length === 1 ? "course" : "courses"} · ${group.credits} credits`}
+                />
+                {group.courses.map((course) => (
+                  <CourseCard key={course.id} course={course} onPress={() => open(course)} />
+                ))}
+              </View>
+            ))}
+          </>
+        ) : (
+          <EmptyState
+            title="No courses yet"
+            message="Your courses will appear here once your school gives you some to teach."
+          />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+export default CourseScreen;
+
+const makeStyles = (c) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.page },
+  scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32, gap: 16 },
+  header: { gap: 2 },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.textPrimary },
+  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
+  tabsScroller: { marginHorizontal: -20, flexGrow: 0 },
+  tabs: { columnGap: 8, paddingHorizontal: 20 },
+  group: { gap: 12 },
+  resultCount: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary, marginBottom: -4 },
+  });

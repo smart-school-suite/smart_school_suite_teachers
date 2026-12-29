@@ -9,6 +9,7 @@ import { CacheFilled } from "../../assets/icons/CacheFilled";
 import { Forward } from "../../assets/icons/Forward";
 import { LogoutFilled } from "../../assets/icons/LogoutFilled";
 import { MoonFilled } from "../../assets/icons/MoonFilled";
+import { SchoolFilled } from "../../assets/icons/SchoolFilled";
 import { PasswordFilled } from "../../assets/icons/PasswordFilled";
 import { TrashFilled } from "../../assets/icons/TrashFilled";
 import { VersionFilled } from "../../assets/icons/Version";
@@ -16,8 +17,10 @@ import AccountActivationCard from "../../components/settings/AccountActivationCa
 import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
+import { useSchoolBranches } from "../../hooks/api/profile/useSchoolBranches";
 import { useThemePreference } from "../../hooks/useThemePreference";
 import { darkModeLabel } from "../../sheets/sheetContent/DarkModeSheet";
+import { branchOptions } from "../../utils/schoolBranches";
 import { getDisplayName, getTeachingLine, usernameHandle } from "../../utils/teacher";
 
 const APP_VERSION = Constants.expoConfig?.version ?? null;
@@ -27,12 +30,22 @@ const APP_VERSION = Constants.expoConfig?.version ?? null;
  * `onPress` gets a chevron; `value` shows a read-only value instead; `soon`
  * marks a setting that is not available yet, so nothing pretends to work.
  */
-function buildSections(router, themeChoice) {
+function buildSections(router, themeChoice, branches) {
   const go = (path) => () => router.push(path);
+  const branch = branches.find((option) => option.current);
   return [
     {
       title: "Account",
       rows: [
+        // Only for teachers who work in more than one school branch.
+        ...(branches.length > 1
+          ? [{
+              icon: SchoolFilled,
+              label: "School",
+              hint: branch?.name ?? "Choose where you are working",
+              onPress: () => SheetManager.show("branch-sheet"),
+            }]
+          : []),
         { icon: PasswordFilled, label: "Change password", hint: "Update the password you sign in with", onPress: go("/setting/account/ChangePassword") },
       ],
     },
@@ -137,7 +150,8 @@ function SettingContent() {
   const teaching = getTeachingLine(user);
   const handle = usernameHandle(user?.username);
   const themeChoice = useThemePreference();
-  const sections = buildSections(router, themeChoice);
+  const { data: branches } = useSchoolBranches(user?.id);
+  const sections = buildSections(router, themeChoice, branchOptions(branches));
 
   const goBack = () => {
     if (router.canGoBack()) router.back();

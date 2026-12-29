@@ -6,10 +6,18 @@
 // To add a tab: import its icon here and add its screen in app/(tabs)/_layout.tsx.
 // Each icon is imported from its own file so only those used end up in the
 // app bundle (importing from "lucide-react-native" would pull in all of them).
+import BookOpen from "lucide-react-native/icons/book-open";
+import CalendarDays from "lucide-react-native/icons/calendar-days";
+import FilePenLine from "lucide-react-native/icons/file-pen-line";
+import GraduationCap from "lucide-react-native/icons/graduation-cap";
 import House from "lucide-react-native/icons/house";
 
 export const TAB_ICONS = {
   Home: House,
+  Semester: GraduationCap,
+  Schedule: CalendarDays,
+  Exam: FilePenLine,
+  Course: BookOpen,
 };
 
 export const TAB_ICON_SIZE = 24;
