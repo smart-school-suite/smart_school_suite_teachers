@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const HELPERS = ["authInputs", "accountActivation", "teaching"];
+const HELPERS = ["authInputs", "accountActivation", "schoolBranches", "teaching"];
 
 const here = dirname(fileURLToPath(import.meta.url));
 const work = mkdtempSync(join(tmpdir(), "unit-tests-"));
