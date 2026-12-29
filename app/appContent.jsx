@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
+import PushNotificationsBridge from "../components/PushNotificationsBridge";
 import { SCREEN_MOTION } from "../constants/motion";
 
 const AppContent = () => {
@@ -41,6 +42,7 @@ const AppContent = () => {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      <PushNotificationsBridge />
       <StatusBar style="auto" />
     </>
   );

@@ -2,9 +2,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { persistReducer, persistStore } from "redux-persist";
 import authReducer from "../features/slices/authSlice";
+import notificationReducer from "../features/slices/notificationSlice";
 
 const rootReducer = combineReducers({
   auth: authReducer,
+  notification: notificationReducer,
 });
 
 // The whitelist names slices of the root state. It used to be applied to the

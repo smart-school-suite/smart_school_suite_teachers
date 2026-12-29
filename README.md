@@ -96,7 +96,7 @@ Make sure you have these installed:
 - Node.js & npm (or Yarn)
 - Git
 - Expo CLI (``npm install -g expo-cli``)
-- Expo Go App on your mobile device (from App Store/Google Play)
+- A development build of the app on your phone. Expo Go also opens it, but without push notifications (see `docs/PUSH_NOTIFICATIONS.md`)
 
 #### Installation
 1. Clone the  repository:
@@ -116,7 +116,7 @@ or yarn install
 1. Start the Expo development server:
 ``expo start``
 
-2. **Open on your device:** Scan the QR code displayed in your terminal with the Expo Go app on your phone, or click to run on an iOS simulator or Android emulator from the Expo Dev Tools UI in your browser.
+2. **Open on your device:** Scan the QR code displayed in your terminal with the development build (or Expo Go) on your phone, or click to run on an iOS simulator or Android emulator from the Expo Dev Tools UI in your browser.
 
 ## PROJECT STRUCTURE
 Organized like the SSS Students app:
@@ -129,9 +129,10 @@ Organized like the SSS Students app:
 | `components/` | UI by area: `auth`, `home`, `semester`, `schedule`, `exam`, `course`, `navigation`, `settings`, `skeleton`, `ui` |
 | `constants/` | API addresses, colours, spacing, typography |
 | `context/` | `authContext.jsx`: the whole sign-in, reset and sign-out flow |
+| `docs/` | `PUSH_NOTIFICATIONS.md`: how notifications work and how to test them |
 | `features/`, `store/` | Redux slices and the persisted store |
 | `hooks/` | `api/` query hooks, and app hooks |
-| `services/` | API calls |
+| `services/` | API calls; `push/`: notifications (Firebase, Ably) |
 | `sheets/` | Bottom sheets |
 | `styles/`, `theme/` | Shared styles, light and dark palettes |
 | `utils/` | Helpers |

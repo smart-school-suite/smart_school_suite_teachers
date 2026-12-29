@@ -2,6 +2,7 @@
 // notifications: { id, type: "App\\Notifications\\ExamResultsAvailable",
 // data: { type?, title, body | message, ... }, read_at, created_at }.
 
+import { DEFAULT_ROUTE, routeForNotification } from "../services/push/payload";
 import { asArray } from "./safe";
 
 // Category -> what a notification is about. Keys are matched against the
@@ -44,6 +45,7 @@ export const toNotification = (raw) => {
   const data = raw?.data && typeof raw.data === "object" ? raw.data : {};
   const title = stripLeadingEmoji(String(data.title ?? "").trim()) || "Notification";
   const body = String(data.body ?? data.message ?? "").trim();
+  const route = routeForNotification({ ...data, laravel_type: raw?.type });
   return {
     id: String(raw?.id ?? `${title}-${raw?.created_at ?? ""}`),
     title,
@@ -51,10 +53,20 @@ export const toNotification = (raw) => {
     category: categoryOf(raw),
     createdAt: toDate(raw?.created_at),
     read: Boolean(raw?.read_at),
-    // An event invitation opens the event.
-    eventId: typeof data.event_id === "string" && data.event_id ? data.event_id : null,
+    // The screen it is about, or null when it is only to be read here.
+    route: route === DEFAULT_ROUTE ? null : route,
   };
 };
+
+const ACTIONS = [
+  [/^\/event\//, "View event"],
+  [/^\/exam\/|^\/Schedule/, "View timetable"],
+  [/^\/Exam/, "View exams"],
+  [/^\/Semester|^\/preferred-times\//, "View semesters"],
+  [/^\/Course/, "View courses"],
+];
+/** The words on a notification's link, by the screen it opens. */
+export const actionLabel = (route) => ACTIONS.find(([match]) => match.test(route))?.[1] ?? "Open";
 
 /**
  * The `data` of GET teacher/notifications ({ unread: [], read: [] }) as one

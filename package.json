@@ -1,6 +1,6 @@
 {
   "name": "sss-teachers",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
@@ -9,21 +9,29 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node scripts/unit-tests/run.mjs"
+    "test": "node scripts/unit-tests/run.mjs && node scripts/push-tests/run.mjs",
+    "test:push": "node scripts/push-tests/run.mjs"
   },
   "dependencies": {
+    "@ably/pubsub-device": "^3.4.1",
     "@expo-google-fonts/poppins": "^0.4.1",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-firebase/app": "^27.2.0",
+    "@react-native-firebase/messaging": "^27.2.0",
     "@react-navigation/native": "^7.1.8",
     "@reduxjs/toolkit": "^2.10.1",
     "@tanstack/react-query": "^5.90.7",
     "axios": "^1.13.2",
     "expo": "~58.1.5",
+    "expo-build-properties": "~58.0.11",
     "expo-constants": "~58.0.13",
+    "expo-dev-client": "~58.0.15",
+    "expo-device": "~58.0.5",
     "expo-font": "~58.0.10",
     "expo-haptics": "~58.0.7",
     "expo-linear-gradient": "~58.0.3",
     "expo-linking": "~58.0.14",
+    "expo-notifications": "~58.1.6",
     "expo-router": "~58.0.26",
     "expo-secure-store": "~58.0.2",
     "expo-splash-screen": "~58.0.11",
