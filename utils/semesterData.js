@@ -122,26 +122,18 @@ export function searchSchools(schools, query) {
   });
 }
 
-const TABS = [
+/** The tabs. Semesters that ended are under "All", last. */
+export const STATUS_TABS = [
   { id: "all", label: "All" },
   { id: "ongoing", label: "Ongoing" },
   { id: "upcoming", label: "Upcoming" },
-  { id: "finished", label: "Ended" },
 ];
 export const inTab = (schools, tab) => (tab === "all" ? schools : keepIn(schools, (s) => s.status === tab));
 export const countSemesters = (schools) => schools.reduce((sum, school) => sum + school.semesters.length, 0);
-/** "All" and each status some semester has, with how many. */
-export const toStatusTabs = (schools) =>
-  TABS.map((t) => ({ ...t, count: countSemesters(inTab(schools, t.id)) })).filter((t) => t.count);
-
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** "5 semesters at 2 schools" */
-export const teachingSummary = (schools) => {
-  const count = countSemesters(schools);
-  if (!count) return "";
-  return `${plural(count, "semester")}${schools.length > 1 ? ` at ${schools.length} schools` : ""}`;
-};
+/** "6 semesters" */
+export const semesterCount = (schools) => plural(countSemesters(schools), "semester");
 
 /** "12 Jan – 30 May 2026"; the year shows once when both dates share it. */
 export const dateRange = (s) => {

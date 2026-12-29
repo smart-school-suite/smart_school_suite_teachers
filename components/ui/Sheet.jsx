@@ -31,7 +31,7 @@ function SheetFrame({ id, title, subtitle, children, footer }) {
           {children}
         </ScrollView>
       ) : null}
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>{footer}</View>
+      <View style={[footer && styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>{footer}</View>
     </ActionSheet>
   );
 }

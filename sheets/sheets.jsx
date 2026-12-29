@@ -11,6 +11,7 @@ import ExamSheet from "./sheetContent/ExamSheet";
 import LectureSheet from "./sheetContent/LectureSheet";
 import LogoutSheet from "./sheetContent/LogoutSheet";
 import PreviewTimesSheet from "./sheetContent/PreviewTimesSheet";
+import SchoolScopeSheet from "./sheetContent/SchoolScopeSheet";
 import SemesterSheet from "./sheetContent/SemesterSheet";
 
 registerSheet("branch-sheet", BranchSheet);
@@ -25,4 +26,5 @@ registerSheet("exam-action-sheet", ExamActionSheet);
 registerSheet("copy-times-sheet", CopyTimesSheet);
 registerSheet("discard-times-sheet", DiscardTimesSheet);
 registerSheet("preview-times-sheet", PreviewTimesSheet);
+registerSheet("school-scope-sheet", SchoolScopeSheet);
 registerSheet("semester-sheet", SemesterSheet);
