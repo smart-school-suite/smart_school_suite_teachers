@@ -15,8 +15,8 @@ import { FlagLine } from "../../assets/icons/FlagLine";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { useGetAllNotifications } from "../../hooks/api/notification/useGetAllNotification";
-import { useMarkAllNotificationsRead } from "../../hooks/api/notification/useMarkAllNotificationsRead";
-import { CATEGORY_LABELS, groupByDay, parseBold, toNotificationList } from "../../utils/notifications";
+import { useMarkNotificationsRead } from "../../hooks/api/notification/useMarkNotificationsRead";
+import { actionLabel, CATEGORY_LABELS, groupByDay, parseBold, toNotificationList } from "../../utils/notifications";
 import { colorPrimitives as cp } from "../../constants/theme";
 import { softTone } from "../../theme/palette";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
@@ -60,7 +60,7 @@ function RichText({ text, style, boldStyle, numberOfLines }) {
 
 // A flat row: no card or fill. Unread ones say so with a dot and a bolder
 // title, and rows are split by hairlines that start where the text does.
-const NotificationRow = memo(function NotificationRow({ item, now, index, last }) {
+const NotificationRow = memo(function NotificationRow({ item, now, index, last, onRead }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const palette = useColors();
@@ -68,22 +68,24 @@ const NotificationRow = memo(function NotificationRow({ item, now, index, last }
   const look = categoryLook(item.category, palette);
   const { Icon } = look;
   const when = item.createdAt ? timeAgo(item.createdAt, now) : "";
-  const long = item.body.length > 120;
+  const long = !item.route && item.body.length > 120;
+
+  // Tapping reads it, then opens what it is about or shows all of its text.
+  const press = () => {
+    if (!item.read) onRead([item.id]);
+    if (item.route) router.push(item.route);
+    else if (long) setExpanded((v) => !v);
+  };
+  const pressable = Boolean(item.route) || long || !item.read;
 
   return (
     <Animated.View entering={FadeInDown.duration(260).delay(Math.min(index, 8) * 35)} layout={LinearTransition}>
       <Pressable
-        onPress={
-          item.eventId
-            ? () => router.push({ pathname: "/event/[eventId]", params: { eventId: item.eventId } })
-            : long
-              ? () => setExpanded((v) => !v)
-              : undefined
-        }
-        disabled={!item.eventId && !long}
-        accessibilityRole={item.eventId || long ? "button" : undefined}
-        accessibilityState={!item.eventId && long ? { expanded } : undefined}
-        accessibilityHint={item.eventId ? "Opens the event" : undefined}
+        onPress={press}
+        disabled={!pressable}
+        accessibilityRole={pressable ? "button" : undefined}
+        accessibilityState={long ? { expanded } : undefined}
+        accessibilityHint={item.route ? actionLabel(item.route) : item.read ? undefined : "Marks it as read"}
         accessibilityLabel={`${item.read ? "" : "Unread. "}${CATEGORY_LABELS[item.category]}. ${
           item.title
         }. ${item.body.replace(/\*\*/g, "")}. ${when}`}
@@ -105,14 +107,14 @@ const NotificationRow = memo(function NotificationRow({ item, now, index, last }
               text={item.body}
               style={styles.body}
               boldStyle={styles.bodyBold}
-              numberOfLines={expanded ? undefined : 3}
+              numberOfLines={long && !expanded ? 3 : undefined}
             />
           ) : null}
           <View style={styles.metaRow}>
             <Text style={[styles.category, { color: look.fg }]}>{CATEGORY_LABELS[item.category]}</Text>
             {when ? <Text style={styles.time}>· {when}</Text> : null}
-            {item.eventId ? (
-              <Text style={styles.more}>View event</Text>
+            {item.route ? (
+              <Text style={styles.more}>{actionLabel(item.route)}</Text>
             ) : long ? (
               <Text style={styles.more}>{expanded ? "Show less" : "Show more"}</Text>
             ) : null}
@@ -156,7 +158,7 @@ function NotificationContent() {
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
   const { data, isLoading, isError, error, refetch, isRefetching } = useGetAllNotifications();
-  const markAll = useMarkAllNotificationsRead();
+  const markRead = useMarkNotificationsRead();
   const [filter, setFilter] = useState("all");
   const now = new Date();
 
@@ -192,7 +194,7 @@ function NotificationContent() {
         </Text>
         <View>
           {group.items.map((item, i) => (
-            <NotificationRow key={item.id} item={item} now={now} index={i} last={i === group.items.length - 1} />
+            <NotificationRow key={item.id} item={item} now={now} index={i} last={i === group.items.length - 1} onRead={markRead.mutate} />
           ))}
         </View>
       </View>
@@ -219,8 +221,8 @@ function NotificationContent() {
           </Text>
           {unreadCount ? (
             <Pressable
-              onPress={() => markAll.mutate()}
-              disabled={markAll.isPending}
+              onPress={() => markRead.mutate()}
+              disabled={markRead.isPending}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={`Mark all ${unreadCount} as read`}

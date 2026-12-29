@@ -18,6 +18,7 @@ import {
   handleSetUserLogout,
 } from "../features/slices/authSlice";
 import { getTeacherInBranch } from "../services/account";
+import { forgetDeviceOnServer } from "../services/push";
 import { getApiErrorMessage, isValidEmail } from "../utils/safe";
 import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
 
@@ -139,6 +140,7 @@ export const AuthProvider = ({ children }) => {
       if (signingOut) return;
       signingOut = true;
       (async () => {
+        await forgetDeviceOnServer();
         await authAxios.post("auth/teacher/logout").catch(() => {});
         await clearSession();
       })().finally(() => {
@@ -481,6 +483,8 @@ export const AuthProvider = ({ children }) => {
   const handleLogout = useCallback(
     () =>
       run("logout", async () => {
+        // First: it needs the session that logging out ends.
+        await forgetDeviceOnServer();
         try {
           await authAxios.post("auth/teacher/logout");
         } catch {

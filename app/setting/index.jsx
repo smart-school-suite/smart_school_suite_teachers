@@ -5,6 +5,7 @@ import { SheetManager } from "react-native-actions-sheet";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { Back } from "../../assets/icons/Back";
+import { BellFilled } from "../../assets/icons/BellFilled";
 import { CacheFilled } from "../../assets/icons/CacheFilled";
 import { Forward } from "../../assets/icons/Forward";
 import { LogoutFilled } from "../../assets/icons/LogoutFilled";
@@ -18,10 +19,13 @@ import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avata
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { useSchoolBranches } from "../../hooks/api/profile/useSchoolBranches";
+import { usePushNotifications } from "../../hooks/usePushNotifications";
 import { useThemePreference } from "../../hooks/useThemePreference";
 import { darkModeLabel } from "../../sheets/sheetContent/DarkModeSheet";
 import { branchOptions } from "../../utils/schoolBranches";
 import { getDisplayName, getTeachingLine, usernameHandle } from "../../utils/teacher";
+
+const PUSH_LABELS = { on: "On", disconnected: "Not connected", checking: "…", unavailable: "Unavailable" };
 
 const APP_VERSION = Constants.expoConfig?.version ?? null;
 
@@ -30,7 +34,7 @@ const APP_VERSION = Constants.expoConfig?.version ?? null;
  * `onPress` gets a chevron; `value` shows a read-only value instead; `soon`
  * marks a setting that is not available yet, so nothing pretends to work.
  */
-function buildSections(router, themeChoice, branches) {
+function buildSections(router, themeChoice, branches, push) {
   const go = (path) => () => router.push(path);
   const branch = branches.find((option) => option.current);
   return [
@@ -57,6 +61,12 @@ function buildSections(router, themeChoice, branches) {
           label: "Dark mode",
           value: darkModeLabel(themeChoice),
           onPress: () => SheetManager.show("dark-mode-sheet"),
+        },
+        {
+          icon: BellFilled,
+          label: "Notifications",
+          value: PUSH_LABELS[push] ?? "Off",
+          onPress: () => SheetManager.show("phone-notifications-sheet"),
         },
         {
           icon: CacheFilled,
@@ -151,7 +161,7 @@ function SettingContent() {
   const handle = usernameHandle(user?.username);
   const themeChoice = useThemePreference();
   const { data: branches } = useSchoolBranches(user?.id);
-  const sections = buildSections(router, themeChoice, branchOptions(branches));
+  const sections = buildSections(router, themeChoice, branchOptions(branches), usePushNotifications().status);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();

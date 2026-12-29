@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BellLine } from "../../assets/icons/BellLine";
 import { SettingLine } from "../../assets/icons/SettingLine";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
-import { useGetAllNotifications } from "../../hooks/api/notification/useGetAllNotification";
+import { useUnreadNotificationCount } from "../../hooks/api/notification/useUnreadNotificationCount";
 import { getDisplayName } from "../../utils/teacher";
 import Avatar, { getAvatarSources, getInitials } from "../ui/Avatar";
 
@@ -28,8 +28,7 @@ export default function HomeHeader({ user }) {
   const colors = useColors();
   const router = useRouter();
   const name = getDisplayName(user);
-  const { data: notifications } = useGetAllNotifications();
-  const unread = Array.isArray(notifications?.data?.unread) ? notifications.data.unread.length : 0;
+  const { data: unread = 0 } = useUnreadNotificationCount();
 
   return (
     <View style={styles.row}>
