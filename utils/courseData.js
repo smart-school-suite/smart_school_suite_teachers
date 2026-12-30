@@ -2,7 +2,7 @@
 // the Courses screen shows. Every function tolerates missing or partial data.
 import { richTextOrEmpty, richTextToPlain } from "./richText";
 import { TAG_COLORS } from "./tagColors";
-import { classLabel } from "./teaching";
+import { branchLabel, classLabel } from "./teaching";
 
 /** "first semester" -> "First semester" */
 export const semesterLabel = (name) => {
@@ -52,6 +52,8 @@ export function toCourseGroups(groups) {
           // A joint course is taught to several classes together.
           joint: Boolean(c.joint_course_status),
           classes: Array.isArray(c.classes) ? c.classes : [],
+          // Null when the API does not count them.
+          students: c.students_count == null ? null : Number(c.students_count) || 0,
           weeklyLessons: Number(c.weekly_lessons) || 0,
           branch: c.school_branch ?? null,
         }));
@@ -65,12 +67,6 @@ export function toCourseGroups(groups) {
     .filter((g) => g.courses.length);
 }
 
-/** Tabs: "All" + one per semester the teacher has courses in (the API sends them in order). */
-export const toSemesterTabs = (groups) => [
-  { id: "all", label: "All", count: groups.reduce((sum, g) => sum + g.courses.length, 0) },
-  ...groups.map((g) => ({ id: g.semesterId, label: g.semester, count: g.courses.length })),
-];
-
 // Lower case without accents, so "eco" finds "Économie".
 const fold = (text) =>
   String(text ?? "")
@@ -78,7 +74,7 @@ const fold = (text) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
-/** Everything a teacher might type to find a course: title, code, classes, types and description. */
+/** Everything a teacher might type to find a course: title, code, classes, school, types and description. */
 const searchText = (course) =>
   fold(
     [
@@ -87,6 +83,7 @@ const searchText = (course) =>
       // "SWE 201" should find "SWE201" too.
       String(course.code ?? "").replace(/\s+/g, ""),
       ...(course.classes ?? []).map(classLabel),
+      branchLabel(course.branch),
       ...(course.types ?? []).map((t) => t.label),
       course.joint ? "joint" : "",
       richTextToPlain(course.description),
@@ -95,7 +92,7 @@ const searchText = (course) =>
 
 /**
  * Course groups narrowed to the courses that match `query`: every word of it
- * must appear in the course's title, code, classes, types or description.
+ * must appear in the course's title, code, classes, school, types or description.
  * Groups left empty are dropped and credits are recounted. A blank query
  * returns the groups unchanged.
  */

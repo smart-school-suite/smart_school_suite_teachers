@@ -1,84 +1,56 @@
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { Star } from "../../assets/icons/Star";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { BranchLine, ClassLine } from "../ui/MetaLine";
-import { CourseCodeRow, CourseTypePills } from "./courseParts";
-import { richTextToPlain } from "../../utils/richText";
+import { JointCount } from "./courseParts";
+import CourseStats from "./CourseStats";
 
-/** One course: code, type, title, a short description, its classes, school branch and credits. */
-export default function CourseCard({ course, onPress }) {
+/**
+ * One course. Read in this order: its title, who it is for, then its numbers.
+ * The description is in its details. `showBranch` false leaves out the school
+ * when the page already says which it is.
+ */
+export default function CourseCard({ course, onPress, showBranch = true }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
+  const eyebrow = [course.code, ...course.types.map((t) => t.label)].filter(Boolean).join(" · ");
+  const students = course.students == null ? "" : `, ${course.students} ${course.students === 1 ? "student" : "students"}`;
 
   return (
     <Pressable
       onPress={onPress}
       // A nested <button> is invalid on web, and the card holds no other button.
       accessibilityRole={Platform.OS === "web" ? undefined : "button"}
-      accessibilityLabel={`${course.title}, ${course.code}${course.joint ? ", joint course" : ""}, ${course.credit} credits`}
+      accessibilityLabel={`${course.title}, ${course.code}${course.joint ? ", joint course" : ""}${students}, ${course.credit} credits`}
       accessibilityHint="Shows the course details"
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.card, pressed && { backgroundColor: c.pressed }]}
     >
-      <View style={styles.topRow}>
-        <CourseCodeRow code={course.code} joint={course.joint} />
-        <CourseTypePills types={course.types} />
-      </View>
-
-      <View style={styles.body}>
+      <View style={{ gap: 4 }}>
+        {eyebrow ? (
+          <Text style={styles.eyebrow} numberOfLines={1}>
+            {eyebrow}
+          </Text>
+        ) : null}
         <Text style={styles.title} numberOfLines={2}>
           {course.title}
         </Text>
-        {course.description ? (
-          <Text style={styles.description} numberOfLines={2}>
-            {richTextToPlain(course.description)}
-          </Text>
-        ) : null}
       </View>
 
-      <View style={styles.divider} />
-
-      <View style={styles.footer}>
-        <View style={styles.class}>
-          <ClassLine classes={course.classes} />
-        </View>
-        <View style={styles.credits}>
-          <Star width={14} height={14} color={c.primaryText} />
-          <Text style={styles.creditsText}>
-            {course.credit} {course.credit === 1 ? "credit" : "credits"}
-          </Text>
-        </View>
+      <View style={{ gap: 8 }}>
+        {course.classes.length > 1 ? <JointCount classes={course.classes} /> : <ClassLine classes={course.classes} />}
+        {showBranch ? <BranchLine branch={course.branch} /> : null}
       </View>
-      <BranchLine branch={course.branch} />
+
+      <View style={styles.stats}>
+        <CourseStats course={course} />
+      </View>
     </Pressable>
   );
 }
 
 const makeStyles = (c) =>
   StyleSheet.create({
-  card: {
-    gap: 12,
-    padding: 16,
-    borderRadius: 20,
-    backgroundColor: c.card,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  cardPressed: { backgroundColor: c.scheme === "dark" ? "#1f1f23" : c.pressed, borderColor: c.primaryBorder },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  body: { gap: 4 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 17, lineHeight: 24, color: c.textPrimary },
-  description: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.textSecondary },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
-  footer: { flexDirection: "row", alignItems: "center", gap: 10 },
-  class: { flex: 1, minWidth: 0 },
-  credits: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: c.primarySoft,
-  },
-  creditsText: { fontFamily: "Poppins_600SemiBold", fontSize: 12, color: c.primaryText },
+    card: { gap: 14, padding: 20, borderRadius: 24, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+    eyebrow: { fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.textSecondary },
+    title: { fontFamily: "Poppins_700Bold", fontSize: 19, lineHeight: 27, color: c.textPrimary },
+    stats: { paddingTop: 16, marginTop: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
   });

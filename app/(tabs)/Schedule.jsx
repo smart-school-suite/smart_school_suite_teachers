@@ -192,7 +192,17 @@ function ScheduleView({ duties, semester, allRows, rows, scope, onScope, publish
   ]
     .filter(Boolean)
     .join(" · ");
-  const openFilters = () => SheetManager.show("schedule-filter-sheet", { payload: { rows: allRows, scope, onApply: onScope } });
+  const openFilters = () => 
+    SheetManager.show("filter-sheet", {
+      payload: {
+        title: "Filter schedule",
+        action: "Show schedule",
+        hints: { schoolId: "Your whole schedule together", semesterKey: "Running now and coming up" },
+        rows: allRows,
+        scope,
+        onApply: onScope,
+      },
+    });
 
   // On an empty day: the way to the next one with something on it.
   const nextDay = useMemo(
