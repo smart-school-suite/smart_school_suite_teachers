@@ -19,13 +19,10 @@ import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avata
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { useSchoolBranches } from "../../hooks/api/profile/useSchoolBranches";
-import { usePushNotifications } from "../../hooks/usePushNotifications";
 import { useThemePreference } from "../../hooks/useThemePreference";
 import { darkModeLabel } from "../../sheets/sheetContent/DarkModeSheet";
 import { branchOptions } from "../../utils/schoolBranches";
 import { getDisplayName, getTeachingLine, usernameHandle } from "../../utils/teacher";
-
-const PUSH_LABELS = { on: "On", disconnected: "Not connected", checking: "…", unavailable: "Unavailable" };
 
 const APP_VERSION = Constants.expoConfig?.version ?? null;
 
@@ -34,7 +31,7 @@ const APP_VERSION = Constants.expoConfig?.version ?? null;
  * `onPress` gets a chevron; `value` shows a read-only value instead; `soon`
  * marks a setting that is not available yet, so nothing pretends to work.
  */
-function buildSections(router, themeChoice, branches, push) {
+function buildSections(router, themeChoice, branches) {
   const go = (path) => () => router.push(path);
   const branch = branches.find((option) => option.current);
   return [
@@ -65,8 +62,8 @@ function buildSections(router, themeChoice, branches, push) {
         {
           icon: BellFilled,
           label: "Notifications",
-          value: PUSH_LABELS[push] ?? "Off",
-          onPress: () => SheetManager.show("phone-notifications-sheet"),
+          hint: "Choose which alerts reach your phone",
+          onPress: go("/setting/account/Notifications"),
         },
         {
           icon: CacheFilled,
@@ -161,7 +158,7 @@ function SettingContent() {
   const handle = usernameHandle(user?.username);
   const themeChoice = useThemePreference();
   const { data: branches } = useSchoolBranches(user?.id);
-  const sections = buildSections(router, themeChoice, branchOptions(branches), usePushNotifications().status);
+  const sections = buildSections(router, themeChoice, branchOptions(branches));
 
   const goBack = () => {
     if (router.canGoBack()) router.back();

@@ -35,7 +35,7 @@ Laravel ── saved row (id) ──► GET teacher/notifications
 | `components/PushNotificationsBridge.jsx` | Connects all this to the session, the data and navigation |
 | `features/slices/notificationSlice.js` | Redux: this phone's push state, and a tapped notification's screen until it can open |
 | `utils/notificationCache.js` | The list and unread count, updated at once and then refetched |
-| `sheets/sheetContent/PhoneNotificationsSheet.jsx` | Explains, asks, and shows whether it works |
+| `app/setting/account/Notifications.jsx` | Settings: whether this phone gets alerts, which topics, and a test notification |
 
 The notifications themselves are in React Query, like all other data in this
 app. Redux holds only what the API does not know; a second copy of the list
@@ -100,9 +100,10 @@ in section 12. `eas.json` has the profiles `development`, `preview` and
 1. The teacher signs in, or a saved session is restored.
 2. The app reads the permission (it does not ask), gets the FCM token and sends
    it to `POST teacher/devices`.
-3. If the phone was never asked, a sheet explains notifications once. Only
-   "Turn on notifications" shows the phone's own prompt. Later it is under
-   Settings, Notifications, which also leads to the phone's settings.
+3. While the phone still lets the app ask, its own prompt appears shortly
+   after sign-in and at each start (iOS allows it once, Android twice). Android
+   12 and older have no prompt: notifications are allowed at install. Later it
+   is under Settings, Notifications, which also leads to the phone's settings.
 
 It is sent again when the token, teacher or app version changes and at least
 once a day. A failure is retried after 15 s, 1 min and 5 min, then when the app
@@ -231,7 +232,8 @@ npx expo start --dev-client
 
 Check on Android **and** iPhone:
 
-- [ ] Sign in: the sheet appears once; allow; Settings says "On"
+- [ ] Sign in: the phone asks; allow; Settings, Notifications says "Allowed on this phone"
+- [ ] Settings, Notifications, "Send a test notification": it arrives, also with the app in the background
 - [ ] `POST teacher/notifications/test` with the app open: one banner, bell +1
 - [ ] In the background: one notification; a tap opens the app
 - [ ] Closed: one notification; a tap starts the app on the right screen

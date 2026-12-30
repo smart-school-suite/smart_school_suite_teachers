@@ -111,6 +111,9 @@ test("what the teacher is told about this phone", () => {
   assert.equal(pushStatus({ ...base, permission: "undetermined", canAskAgain: true }), "ask");
   assert.equal(pushStatus({ ...base, permission: "denied" }), "off");
   assert.equal(pushStatus({ ...base, registered: false, problem: "not-registered" }), "disconnected");
-  assert.equal(pushStatus({ ...base, problem: "no-firebase" }), "unavailable");
+  assert.equal(pushStatus({ ...base, permission: "denied", canAskAgain: true }), "ask", "Android 13 says denied before it was ever asked");
+  assert.equal(pushStatus({ ...base, problem: "no-firebase" }), "app-open-only");
+  assert.equal(pushStatus({ ...base, permission: "undetermined", canAskAgain: true, problem: "no-firebase" }), "ask", "a build without Firebase asks too");
+  assert.equal(pushStatus({ ...base, permission: "unavailable", problem: "no-firebase" }), "unavailable");
   assert.equal(pushStatus({ ...base, registered: null }), "checking");
 });

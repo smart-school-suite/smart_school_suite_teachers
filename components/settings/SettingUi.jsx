@@ -9,7 +9,7 @@ import { useStatusBarFor } from "../../theme/useStatusBarFor";
  * the scrolling content, and an optional footer pinned under it (the
  * screen's main action).
  */
-export function SettingScreen({ title, onBack, footer, children }) {
+export function SettingScreen({ title, onBack, footer, refreshControl, children }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
@@ -28,6 +28,7 @@ export function SettingScreen({ title, onBack, footer, children }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        refreshControl={refreshControl}
       >
         {children}
       </ScrollView>
@@ -36,10 +37,11 @@ export function SettingScreen({ title, onBack, footer, children }) {
   );
 }
 
-/** A full-width button for the screen's main action. */
-export function SettingButton({ label, onPress, busy = false }) {
+/** A full-width button: "solid" (the main action) or "outline". */
+export function SettingButton({ label, onPress, variant = "solid", busy = false }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
+  const outline = variant === "outline";
   return (
     <Pressable
       onPress={onPress}
@@ -47,9 +49,13 @@ export function SettingButton({ label, onPress, busy = false }) {
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: busy, busy }}
-      style={({ pressed }) => [styles.button, pressed && !busy && { backgroundColor: c.primaryPressed }]}
+      style={({ pressed }) => [
+        styles.button,
+        outline && styles.outline,
+        pressed && !busy && { backgroundColor: outline ? c.pressed : c.primaryPressed },
+      ]}
     >
-      {busy ? <ActivityIndicator color={c.onPrimary} /> : <Text style={styles.buttonText}>{label}</Text>}
+      {busy ? <ActivityIndicator color={outline ? c.textPrimary : c.onPrimary} /> : <Text style={[styles.buttonText, outline && styles.outlineText]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -68,6 +74,19 @@ export function Notice({ tone = "info", title, children }) {
     <View style={[styles.notice, { backgroundColor: t.bg, borderColor: t.border }]}>
       {title ? <Text style={[styles.noticeTitle, { color: t.title }]}>{title}</Text> : null}
       {children ? <Text style={[styles.noticeText, { color: t.text }]}>{children}</Text> : null}
+    </View>
+  );
+}
+
+/** A section title with an optional caption on the right. */
+export function SectionTitle({ title, caption }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.sectionHead}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {title}
+      </Text>
+      {caption ? <Text style={styles.sectionCaption}>{caption}</Text> : null}
     </View>
   );
 }
@@ -105,6 +124,12 @@ const makeStyles = (c) =>
       backgroundColor: c.primary,
     },
     buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.onPrimary },
+    outline: { borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+    outlineText: { color: c.textPrimary },
+
+    sectionHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 },
+    sectionTitle: { fontFamily: "Poppins_700Bold", fontSize: 16, lineHeight: 24, color: c.textPrimary },
+    sectionCaption: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
 
     notice: { gap: 6, padding: 14, borderRadius: 16, borderWidth: 1 },
     noticeTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 20 },

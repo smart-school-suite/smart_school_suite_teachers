@@ -1,14 +1,13 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRootNavigationState, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
-import { SheetManager } from "react-native-actions-sheet";
 import { useDispatch, useSelector } from "react-redux";
 import authAxios from "../axios/authAxios";
 import { destinationReached, notificationOpened, pushStateChanged } from "../features/slices/notificationSlice";
 import { useMarkNotificationsRead } from "../hooks/api/notification/useMarkNotificationsRead";
 import {
+  askForPushPermission,
   createDeviceApiAdapter,
   getPushState,
   pushStatus,
@@ -24,7 +23,6 @@ import { NOTIFICATIONS_KEY, cacheIncoming, queriesToRefresh } from "../utils/not
 
 setPushTokenSyncAdapter(createDeviceApiAdapter(authAxios));
 
-const ASKED_KEY = "push.askedOnThisPhone";
 // The API saves, broadcasts and pushes a notification in separate jobs, so the
 // live copy can be here before the saved one can be fetched. The wait also
 // turns a burst of notifications into one refetch.
@@ -143,18 +141,15 @@ export default function PushNotificationsBridge() {
     return () => clearTimeout(timer);
   }, [destination, navigationReady, teacherId, dispatch, router]);
 
-  // Explain notifications once, on a phone that has not been asked yet, and
-  // not on top of a notification being opened. Later it is in Settings.
+  // The phone's own question, after sign-in and at each start for as long as
+  // the phone still lets the app ask (iOS once, Android twice). Not on top of
+  // a notification being opened, and not again until the next start.
+  const asked = useRef(false);
   useEffect(() => {
-    if (teacherId === null || status !== "ask" || destination) return undefined;
-    const timer = setTimeout(async () => {
-      try {
-        if (await AsyncStorage.getItem(ASKED_KEY)) return;
-        await AsyncStorage.setItem(ASKED_KEY, "1");
-        SheetManager.show("phone-notifications-sheet");
-      } catch {
-        // Asked another time.
-      }
+    if (teacherId === null || status !== "ask" || destination || asked.current) return undefined;
+    const timer = setTimeout(() => {
+      asked.current = true;
+      askForPushPermission();
     }, ASK_DELAY_MS);
     return () => clearTimeout(timer);
   }, [teacherId, status, destination]);
