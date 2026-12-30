@@ -91,6 +91,9 @@ export function examRangeLabel(window) {
 export const isResit = (exam) =>
   String(exam?.exam_kind ?? "").toLowerCase() === "resit" || (!exam?.exam_kind && /resit/i.test(String(exam?.exam_name ?? "")));
 
-/** The screen with this exam's timetable: the resit timetable for resits. */
-export const timetablePath = (examId, resit) =>
-  `/exam/${resit ? "resit-timetable" : "exam-timetable"}/${encodeURIComponent(examId)}`;
+/**
+ * The screen with this exam's timetable: the resit timetable for resits.
+ * `branchId` is needed for an exam that may be at another of the teacher's schools.
+ */
+export const timetablePath = (examId, resit, branchId) =>
+  `/exam/${resit ? "resit-timetable" : "exam-timetable"}/${encodeURIComponent(examId)}${branchId ? `?branch=${encodeURIComponent(branchId)}` : ""}`;

@@ -22,6 +22,21 @@ export function JointPill() {
   return <Pill label="Joint" color={tone.color} backgroundColor={tone.backgroundColor} />;
 }
 
+/** How many specialties share a joint lesson; its details list them. */
+export function JointCount({ classes = [], faded = false }) {
+  const c = useColors();
+  const tone = tagTone(TAG_COLORS.teal, c);
+  const color = faded ? c.textMuted : tone.color;
+  return (
+    <Pill
+      icon={<Level width={16} height={16} color={color} />}
+      label={`${new Set(classes.map((s) => s.specialty_id)).size} specialties`}
+      color={color}
+      backgroundColor={faded ? c.cardMuted : tone.backgroundColor}
+    />
+  );
+}
+
 /** The course code, followed by a Joint tag when the course is shared. */
 export function CourseCodeRow({ code, joint, large = false }) {
   const styles = useThemedStyles(makeStyles);

@@ -62,7 +62,7 @@ function Loading({ width }) {
  */
 export default function LiveTimetable({ query }) {
   const styles = useThemedStyles(makeStyles);
-  const { semester, semesterId, agenda, published, isLoading, isError, error, refetch } = query;
+  const { semester, agenda, published, isLoading, isError, error, refetch } = query;
 
   let body;
   if (isLoading) body = <Loading width={280} />;
@@ -84,8 +84,6 @@ export default function LiveTimetable({ query }) {
 
   return (
     <Lectures
-      // A different semester starts the wheel afresh.
-      key={semesterId}
       agenda={agenda}
       semester={semester}
       published={published}
@@ -132,9 +130,9 @@ function Lectures({ agenda, semester, published }) {
 
   const open = (item) =>
     item.paper
-      ? router.push(timetablePath(item.exam_id, isResit(item)))
+      ? router.push(timetablePath(item.exam_id, isResit(item), item.school_branch?.id))
       : SheetManager.show("lecture-sheet", {
-          payload: { lecture: item, week: courseLectures(agenda.week, item.course_id), scheme: p.scheme },
+          payload: { lecture: item, week: courseLectures(agenda.week, item), scheme: p.scheme },
         });
 
   const dayName = selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
@@ -162,7 +160,7 @@ function Lectures({ agenda, semester, published }) {
       {!published && !items.length ? (
         <Notice
           title="Timetable not published yet"
-          message={`Your school hasn't published the ${semester.name} timetable. Check back soon.`}
+          message="Your school hasn't published your timetable. Check back soon."
         />
       ) : items.length ? (
         <>

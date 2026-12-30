@@ -92,11 +92,13 @@ function Loading({ resit }) {
 function ExamTimetableContent({ resit }) {
   const params = useLocalSearchParams();
   const examId = resit ? params.resitExamId : params.examId;
+  // Set when the exam may be at another school than the one the app works in.
+  const branchId = typeof params.branch === "string" && params.branch ? params.branch : null;
   const styles = useThemedStyles(makeStyles);
   const palette = useColors();
   useStatusBarFor(palette);
   const user = useSelector((state) => state.auth.user);
-  const { data, isLoading, isError, error, refetch, isRefetching } = useTeacherExamTimetable(user?.id, examId, resit);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useTeacherExamTimetable(user?.id, examId, resit, branchId);
   const exam = data?.data?.exam ?? null;
   const papers = useMemo(() => toExamPapers(data?.data?.slots), [data]);
   const period = useMemo(() => examWindow(papers), [papers]);
@@ -255,7 +257,7 @@ function ExamTimetableView({ exam, resit, papers, period, refreshing, onRefresh 
         {agenda.length ? (
           <View style={styles.agenda} key={dayKey}>
             {agenda.map((item, i) => (
-              <LectureRow key={item.id} item={item} index={i} isToday={isToday} showCredit />
+              <LectureRow key={item.id} item={item} isToday={isToday} showCredit />
             ))}
           </View>
         ) : (

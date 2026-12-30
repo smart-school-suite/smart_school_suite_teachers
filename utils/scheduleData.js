@@ -79,10 +79,10 @@ export function withFreePeriods(items) {
   return out;
 }
 
-/** All lectures of one course across the week, in week order (Monday first). */
-export function courseLectures(week, courseId) {
+/** The other lectures of `lecture`'s course that semester, and itself, in week order (Monday first). */
+export function courseLectures(week, lecture) {
   const order = [1, 2, 3, 4, 5, 6, 0];
-  return order.flatMap((d) => (week[d] ?? []).filter((s) => !s.break && s.course_id === courseId));
+  return order.flatMap((d) => (week[d] ?? []).filter((s) => !s.break && s.course_id === lecture.course_id && s.semester_key === lecture.semester_key));
 }
 
 /** Monday of the week that holds `date`. */

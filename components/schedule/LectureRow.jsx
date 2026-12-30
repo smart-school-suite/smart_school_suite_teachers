@@ -3,16 +3,18 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import Svg, { Line } from "react-native-svg";
 import { BookLine } from "../../assets/icons/BookLine";
 import { CheckFilled } from "../../assets/icons/CheckFilled";
+import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { ClockLine } from "../../assets/icons/ClockLine";
 import { Hash } from "../../assets/icons/Hash";
 import { Location } from "../../assets/icons/Location";
 import { Star } from "../../assets/icons/Star";
+import { MOTION } from "../../constants/motion";
 import { tagTone } from "../../theme/palette";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatClock, formatCountdown, formatDuration } from "../../utils/schedule";
 import { TAG_COLORS } from "../../utils/tagColors";
-import { classesLine } from "../../utils/teaching";
-import { JointPill, PaperPills } from "../course/courseParts";
+import { classesLine, sharedLesson } from "../../utils/teaching";
+import { JointCount, JointPill, PaperPills } from "../course/courseParts";
 import Pill from "../home/Pill";
 import { BranchLine, ClassLine } from "../ui/MetaLine";
 
@@ -27,8 +29,8 @@ const statusStyles = (p) => ({
   done: { border: p.border, pill: { label: "Done", color: p.textMuted, backgroundColor: p.cardMuted } },
 });
 
-// Rows slide in one after the other when a day opens.
-const entering = (index) => FadeInDown.delay(Math.min(index, 8) * 55).duration(320);
+// Rows slide in when a day opens.
+const entering = () => FadeInDown.duration(MOTION);
 
 /** "10:00 AM" -> ["10:00", "AM"], so the time column can stay narrow. */
 const clockParts = (date) => {
@@ -81,10 +83,11 @@ function Countdown({ item, status }) {
  * for today. Long names wrap or truncate; nothing pushes the layout out.
  *
  * Exam papers use the same row, tagged with what they are to the teacher;
- * `showCredit` adds the course credit. Without `onPress` the card is not a
+ * `showCredit` adds the course credit, and `showBranch` false leaves out the
+ * school when the page already says which it is. Without `onPress` the card is not a
  * button.
  */
-export function LectureRow({ item, index = 0, isToday, onPress, showCredit = false }) {
+export function LectureRow({ item, isToday, onPress, showCredit = false, showBranch = true }) {
   const styles = useThemedStyles(makeStyles);
   const p = useColors();
   const status = isToday ? item.status : "upcoming";
@@ -96,7 +99,7 @@ export function LectureRow({ item, index = 0, isToday, onPress, showCredit = fal
   const live = status === "ongoing";
 
   return (
-    <Animated.View entering={entering(index)} style={styles.row}>
+    <Animated.View entering={entering()} style={styles.row}>
       <View style={styles.rail}>
         <Time date={item.start} strong color={fg} />
         <Dashes color={live ? p.successRail : p.border} />
@@ -107,7 +110,7 @@ export function LectureRow({ item, index = 0, isToday, onPress, showCredit = fal
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole={Platform.OS === "web" || !onPress ? undefined : "button"}
-        accessibilityLabel={`${item.course_title}${item.is_joint ? ", joint course" : ""}, ${formatClock(item.start)} to ${formatClock(item.end)}${item.hall_name ? ` in ${item.hall_name}` : ""}${classesLine(item.classes) ? `, ${classesLine(item.classes)}` : ""}`}
+        accessibilityLabel={`${item.course_title}${item.is_joint ? ", joint course" : ""}, ${formatClock(item.start)} to ${formatClock(item.end)}${item.hall_name ? ` in ${item.hall_name}` : ""}${classesLine(item.classes) ? `, ${classesLine(item.classes)}` : ""}${item.semester ? `, ${item.semester}` : ""}`}
         accessibilityHint={!onPress ? undefined : item.paper ? "Opens the exam timetable" : "Shows the lecture details"}
         style={({ pressed }) => [
           styles.card,
@@ -163,6 +166,14 @@ export function LectureRow({ item, index = 0, isToday, onPress, showCredit = fal
               </Text>
             </View>
           ) : null}
+          {item.semester ? (
+            <View style={styles.inline}>
+              <CalendarLine width={16} height={16} color={sub} style={styles.icon} />
+              <Text style={[styles.metaText, { color: sub }]} numberOfLines={1}>
+                {item.semester}
+              </Text>
+            </View>
+          ) : null}
           {item.hall_name ? (
             <View style={[styles.inline, styles.shrink]}>
               <Location width={16} height={16} color={sub} style={styles.icon} />
@@ -175,7 +186,7 @@ export function LectureRow({ item, index = 0, isToday, onPress, showCredit = fal
 
         <View style={styles.footer}>
           <View style={styles.grow}>
-            <ClassLine classes={item.classes} color={fg} />
+            {sharedLesson(item) ? <JointCount classes={item.classes} faded={done} /> : <ClassLine classes={item.classes} color={fg} />}
           </View>
           <View style={styles.inline}>
             <ClockLine width={16} height={16} color={sub} style={styles.icon} />
@@ -184,7 +195,7 @@ export function LectureRow({ item, index = 0, isToday, onPress, showCredit = fal
             </Text>
           </View>
         </View>
-        <BranchLine branch={item.school_branch} color={sub} />
+        {showBranch ? <BranchLine branch={item.school_branch} color={sub} /> : null}
 
         {isToday && (live || status === "next") ? (
           <View style={styles.progressRow}>
@@ -213,7 +224,7 @@ const gapStatus = (item, now, isToday) => {
  * A free period between lectures: how long it lasts and when it ends. Today,
  * the one under way says "Now" and counts down; those already over fade.
  */
-export function FreeRow({ item, index = 0, now, isToday }) {
+export function FreeRow({ item, now, isToday }) {
   const styles = useThemedStyles(makeStyles);
   const p = useColors();
   const status = gapStatus(item, now, isToday);
@@ -224,7 +235,7 @@ export function FreeRow({ item, index = 0, now, isToday }) {
   const detail = live ? `Ends ${formatCountdown(item.end - now)}` : `${formatDuration(item.minutes)} · ${until}`;
 
   return (
-    <Animated.View entering={entering(index)} style={styles.row}>
+    <Animated.View entering={entering()} style={styles.row}>
       <View style={styles.rail}>
         <Time date={item.start} color={done ? p.textMuted : p.textSecondary} />
         <Dashes color={done ? p.border : p.freeRail} />
