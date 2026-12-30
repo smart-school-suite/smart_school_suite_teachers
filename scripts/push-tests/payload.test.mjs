@@ -46,6 +46,24 @@ test("school types open their item when the id is there", () => {
   assert.equal(r({ type: "scheduled_announcement" }), DEFAULT_ROUTE);
 });
 
+test("the API's own routes for teacher notifications are followed", () => {
+  // As App\\Services\\Notification\\TeacherNotifier sends them.
+  for (const [type, route] of [
+    ["course_assigned", "/Course"],
+    ["course_removed", "/Course"],
+    ["specialty_removed", "/Course"],
+    ["timetable_updated", "/Schedule"],
+    ["exam_timetable_updated", "/exam/exam-timetable/e1"],
+    ["availability_request", "/preferred-times/sem-1"],
+    ["semester_updated", "/Semester"],
+    ["branch_left", "/setting"],
+    ["account_deactivated", "/setting"],
+    ["school_event_cancelled", DEFAULT_ROUTE],
+  ]) {
+    assert.equal(r({ type, route, school_branch_id: "b-1" }), route, type);
+  }
+});
+
 test("missing, unknown or hostile payloads open the list", () => {
   assert.equal(r(), DEFAULT_ROUTE);
   assert.equal(r({ type: "something_new" }), DEFAULT_ROUTE);

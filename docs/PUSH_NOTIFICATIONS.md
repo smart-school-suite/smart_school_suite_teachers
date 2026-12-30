@@ -179,20 +179,20 @@ A message without text, or with `data.silent = "true"`, only refreshes data.
 | `GET auth/ably-token` | Ably token |
 | `POST teacher/notifications/test` | Send yourself a test |
 
-**Missing in the API.** The app is ready for these:
+**What the API sends.** Courses and specialties given or taken away, class,
+exam and resit timetables (published or changed), semesters and requests for
+preferred times, joining or leaving a school branch, announcements, events,
+elections and the subscription. The full table is in the API's
+`docs/notifications.md`, "Teacher notifications". Each carries a `route` of
+this app (or a type and id the app opens the screen from) and
+`school_branch_id`; a teacher in several schools also reads the branch's name
+in the text. `php artisan push:diagnose --teacher=<id or e-mail> --send` tests
+one teacher's phones from the server.
 
-1. Teachers are not notified when a class timetable, exam timetable or resit
-   timetable is published or changed, or about announcements and events. Those
-   are sent to students only. This matters most: today teachers mainly get
-   notifications about teaching times, specialties, elections and activation.
-2. `availability_request` has no semester id, so a tap opens the Semester page
-   rather than that semester's teaching times.
-3. No `school_branch_id`, so a teacher in several schools can't be told which
-   school it is from.
-4. Election notifications to teachers carry a students-app `route`. The app
-   ignores it.
-5. Activation and renewal notifications have no `type`.
-6. `php artisan push:diagnose` only takes `--student`.
+This needs the API version that added them to be deployed.
+
+Election notifications still carry a students-app `route`, which this app
+ignores: they open the notifications list.
 
 ## 12. Environment variables
 
@@ -253,4 +253,4 @@ console's "Send test message".
 - [ ] **Expo:** run `eas init` once; this app has no EAS project id yet
 - [ ] **API server:** confirm section 12's variables and that the worker handles the `push` queue
 - [ ] **Devices:** the checklist in section 13
-- [ ] **API:** the missing notifications in section 11
+- [ ] **API:** deployed with the teacher notifications of section 11
