@@ -64,8 +64,13 @@ export function JointCourseCard({ classes = [] }) {
           <View style={styles.sharedIcon}>
             <Level width={16} height={16} color={teal.color} />
           </View>
-          <Text style={styles.sharedName}>{s.specialty_name}</Text>
-          {s.level_name ? <Text style={styles.sharedLevel}>{s.level_name}</Text> : null}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.sharedName}>{s.specialty_name}</Text>
+            {s.level_name ? <Text style={styles.sharedLevel}>{s.level_name}</Text> : null}
+          </View>
+          {s.students_count == null ? null : (
+            <Text style={styles.sharedCount}>{`${s.students_count} ${s.students_count === 1 ? "student" : "students"}`}</Text>
+          )}
         </View>
       ))}
     </View>
@@ -133,6 +138,7 @@ const makeStyles = (c) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  sharedName: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+  sharedName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+  sharedCount: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
   sharedLevel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.textMuted },
 });

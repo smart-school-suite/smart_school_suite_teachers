@@ -23,7 +23,7 @@ const FILTERS = [
     key: "schoolId",
     label: "School",
     Icon: SchoolLine,
-    all: { name: "All schools", hint: "Your whole schedule together" },
+    all: { name: "All schools" },
     groups: (rows) => [{ options: schoolChoices(rows).map((s) => ({ id: s.id, name: schoolName(s.branch), hint: s.hint })) }],
   },
   {
@@ -41,7 +41,7 @@ const FILTERS = [
     key: "semesterKey",
     label: "Semester",
     Icon: CalendarLine,
-    all: { name: "All semesters", hint: "Running now and coming up" },
+    all: { name: "All semesters" },
     groups: (rows, scope) => [{ options: semesterChoices(rows, scope) }],
   },
 ];
@@ -50,13 +50,14 @@ const FILTERS = [
 const SEARCH_FROM = 8;
 
 /**
- * What the Schedule shows. The filters are listed with what is chosen; each
- * opens its own list in the same sheet. Nothing changes on the page until
- * "Show schedule". Payload: { rows, scope, onApply(scope) }, see
- * utils/scheduleScope.js.
+ * Narrows a page to a school, a class or a semester. The filters are listed
+ * with what is chosen; each opens its own list in the same sheet. Nothing
+ * changes on the page until its button is pressed. Payload: { title, action
+ * (the button), hints (what "all" means here, by filter), rows, scope,
+ * onApply(scope) }, see utils/scheduleScope.js.
  */
-export default function ScheduleFilterSheet({ sheetId, payload }) {
-  const { rows = [], scope = EVERYTHING, onApply } = payload ?? {};
+export default function FilterSheet({ sheetId, payload }) {
+  const { title = "Filter", action = "Show", hints = {}, rows = [], scope = EVERYTHING, onApply } = payload ?? {};
   const [draft, setDraft] = useState(scope);
   const [open, setOpen] = useState(null);
   const [query, setQuery] = useState("");
@@ -79,7 +80,7 @@ export default function ScheduleFilterSheet({ sheetId, payload }) {
       <Sheet id={sheetId} title={filter.label} onBack={() => show(null)}>
         <Animated.View key={filter.key} entering={FadeIn.duration(MOTION)} style={{ gap: 16 }}>
           {long ? <SearchField value={query} onChangeText={setQuery} placeholder={`Search ${filter.label.toLowerCase()}`} /> : null}
-          {query.trim() ? null : <ChoiceGroup options={[{ id: null, ...filter.all }]} value={draft[filter.key]} onPick={pick} />}
+          {query.trim() ? null : <ChoiceGroup options={[{ id: null, ...filter.all, hint: hints[filter.key] }]} value={draft[filter.key]} onPick={pick} />}
           {found.map((group, i) => (
             <ChoiceGroup key={group.title ?? i} title={group.title} options={group.options} value={draft[filter.key]} onPick={pick} />
           ))}
@@ -92,10 +93,11 @@ export default function ScheduleFilterSheet({ sheetId, payload }) {
   return (
     <Sheet
       id={sheetId}
-      title="Filter schedule"
+      title={title}
       subtitle="Choose what you want to see."
       footer={
         <Buttons
+          action={action}
           canReset={filterCount(draft) > 0}
           onReset={() => setDraft(EVERYTHING)}
           onApply={() => {
@@ -156,7 +158,7 @@ function Filters({ rows, draft, onOpen }) {
   );
 }
 
-function Buttons({ canReset, onReset, onApply }) {
+function Buttons({ action, canReset, onReset, onApply }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
@@ -175,7 +177,7 @@ function Buttons({ canReset, onReset, onApply }) {
         accessibilityRole="button"
         style={({ pressed }) => [styles.button, styles.apply, pressed && { backgroundColor: c.primaryPressed }]}
       >
-        <Text style={styles.applyText}>Show schedule</Text>
+        <Text style={styles.applyText}>{action}</Text>
       </Pressable>
     </View>
   );

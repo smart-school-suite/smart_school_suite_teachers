@@ -4,12 +4,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { DepartmentLine } from "../../assets/icons/DepartmentLine";
 import { Level } from "../../assets/icons/Level";
-import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { SchoolLine } from "../../assets/icons/SchoolLine";
-import { ClockLine } from "../../assets/icons/ClockLine";
-import { Star } from "../../assets/icons/Star";
 import { branchLabel, classLabel } from "../../utils/teaching";
 import { CourseCodeRow, CourseTypePills, JointCourseCard } from "../../components/course/courseParts";
+import CourseStats from "../../components/course/CourseStats";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import RichContent from "../../components/ui/RichContent";
 
@@ -56,9 +54,6 @@ function CourseSheetBody(props) {
   const classes = Array.isArray(course.classes) ? course.classes : [];
   const departments = [...new Set(classes.map((x) => x.department_name).filter(Boolean))];
   const branch = branchLabel(course.branch);
-  const lessons = course.weeklyLessons ?? 0;
-  const credit = Number(course.credit) || 0;
-  const meta = [course.semester, `${credit} ${credit === 1 ? "credit" : "credits"}`].filter(Boolean).join(" · ");
   const iconColor = c.primaryText;
 
   return (
@@ -74,15 +69,12 @@ function CourseSheetBody(props) {
             <Text style={styles.title} accessibilityRole="header">
               {course.title}
             </Text>
-            {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+            {course.semester ? <Text style={styles.meta}>{course.semester}</Text> : null}
           </View>
 
-          {course.description ? (
-            <View style={styles.section}>
-              <SectionTitle>About this course</SectionTitle>
-              <RichContent html={course.description} style={styles.body} selectable />
-            </View>
-          ) : null}
+          <View style={styles.stats}>
+            <CourseStats course={course} />
+          </View>
 
           {course.joint ? (
             <View style={styles.section}>
@@ -91,22 +83,16 @@ function CourseSheetBody(props) {
             </View>
           ) : null}
 
+          {course.description ? (
+            <View style={styles.section}>
+              <SectionTitle>About this course</SectionTitle>
+              <RichContent html={course.description} style={styles.body} selectable />
+            </View>
+          ) : null}
+
           <View style={styles.section}>
             <SectionTitle>Details</SectionTitle>
             <View style={styles.details}>
-              {course.semester ? (
-                <DetailRow icon={<CalendarLine width={18} height={18} color={iconColor} />} label="Semester" value={course.semester} />
-              ) : null}
-              <DetailRow
-                icon={<Star width={18} height={18} color={iconColor} />}
-                label="Credits"
-                value={`${credit} ${credit === 1 ? "credit" : "credits"}`}
-              />
-              <DetailRow
-                icon={<ClockLine width={18} height={18} color={iconColor} />}
-                label="On your timetable"
-                value={lessons ? `${lessons} ${lessons === 1 ? "lecture" : "lectures"} a week` : "Not scheduled yet"}
-              />
               {classes.length && !course.joint ? (
                 <DetailRow
                   icon={<Level width={18} height={18} color={iconColor} />}
@@ -146,6 +132,7 @@ const makeStyles = (c) =>
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.textPrimary },
   meta: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  stats: { padding: 16, borderRadius: 16, borderWidth: 1, borderColor: c.border },
   section: { gap: 10 },
   sectionTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
   body: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 22, color: c.textSecondary },

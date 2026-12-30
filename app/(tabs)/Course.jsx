@@ -5,13 +5,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import CourseCard from "../../components/course/CourseCard";
 import SectionHeader from "../../components/home/SectionHeader";
-import { CourseListSkeleteon, CourseScreenTabsSkeleton } from "../../components/skeleton/CourseScreenSkeleton";
-import FilterTab from "../../components/ui/FilterTab";
+import CourseScreenSkeleton from "../../components/skeleton/CourseScreenSkeleton";
+import FilterButton from "../../components/ui/FilterButton";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import SearchField from "../../components/ui/SearchField";
+import { useSchoolScope } from "../../hooks/useSchoolScope";
 import { useTeacherCourses } from "../../hooks/api/course/useTeacherCourses";
-import { searchCourseGroups, toCourseGroups, toSemesterTabs } from "../../utils/courseData";
-import { getTeachingLine } from "../../utils/teacher";
+import { searchCourseGroups, toCourseGroups } from "../../utils/courseData";
+import { courseRows, coursesIn, coursesSummary } from "../../utils/courseFilter";
+import { filterCount, settle } from "../../utils/scheduleScope";
+import { branchLabel, classLabel } from "../../utils/teaching";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 
@@ -29,26 +32,42 @@ function CourseContent() {
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
   const user = useSelector((state) => state.auth.user);
-  const teachingLine = getTeachingLine(user);
   const { data, isLoading, isError, error, refetch, isRefetching } = useTeacherCourses(user?.id);
   const groups = useMemo(() => toCourseGroups(data?.data), [data]);
-  const [tab, setTab] = useState("all");
+  const rows = useMemo(() => courseRows(groups), [groups]);
+  const [schoolId, setSchoolId] = useSchoolScope(user?.id);
+  const [filters, setFilters] = useState({ classId: null, semesterKey: null });
   const [query, setQuery] = useState("");
   const searching = query.trim().length > 0;
-  const matches = useMemo(() => searchCourseGroups(groups, query), [groups, query]);
-  // The tabs stay put while searching; their counts say how many match.
-  const tabs = useMemo(() => {
-    const base = toSemesterTabs(groups);
-    if (!searching) return base;
-    const counts = toSemesterTabs(matches);
-    return base.map((t) => ({ ...t, count: counts.find((m) => m.id === t.id)?.count ?? 0 }));
-  }, [groups, matches, searching]);
-
-  // A tab whose semester has gone (after a refresh) falls back to "All".
-  const activeTab = tabs.some((t) => t.id === tab) ? tab : "all";
-  const visible = activeTab === "all" ? matches : matches.filter((g) => g.semesterId === activeTab);
+  // What the teacher has no course in (any more) is left out of the scope.
+  const scope = settle(rows, { ...filters, schoolId });
+  const inScope = coursesIn(groups, scope);
+  const visible = searchCourseGroups(inScope, query);
   const found = visible.reduce((sum, g) => sum + g.courses.length, 0);
-  const inSemester = activeTab === "all" ? "" : ` in ${tabs.find((t) => t.id === activeTab)?.label ?? "this semester"}`;
+
+  // What the page is narrowed to, then what is there.
+  const branch = scope.schoolId ? rows.find((row) => row.schoolId === scope.schoolId)?.branch : null;
+  const chosen = scope.classId ? rows.find((row) => row.classId === scope.classId) : null;
+  const context = [
+    chosen ? classLabel({ specialty_name: chosen.specialty, level_name: chosen.level }) : null,
+    scope.semesterKey ? rows.find((row) => row.semesterKey === scope.semesterKey)?.semester : null,
+    branch ? branch.abbreviation || branchLabel(branch) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const openFilters = () =>
+    SheetManager.show("filter-sheet", {
+      payload: {
+        title: "Filter courses",
+        action: "Show courses",
+        rows,
+        scope,
+        onApply: (next) => {
+          setSchoolId(next.schoolId);
+          setFilters({ classId: next.classId, semesterKey: next.semesterKey });
+        },
+      },
+    });
   const open = (course) => SheetManager.show("course-sheet", { payload: course });
 
   return (
@@ -67,39 +86,22 @@ function CourseContent() {
           />}
       >
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
-            Courses
-          </Text>
-          {teachingLine ? <Text style={styles.subtitle}>{teachingLine}</Text> : null}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.title} accessibilityRole="header">
+              Courses
+            </Text>
+            {context ? <Text style={styles.context}>{context}</Text> : null}
+            {groups.length ? <Text style={styles.subtitle}>{coursesSummary(inScope, scope.classId)}</Text> : null}
+          </View>
+          {groups.length ? <FilterButton count={filterCount(scope)} onPress={openFilters} /> : null}
         </View>
 
         {isLoading || !user?.id ? (
-          <>
-            <CourseScreenTabsSkeleton />
-            <CourseListSkeleteon />
-          </>
+          <CourseScreenSkeleton />
         ) : isError ? (
           <QueryError error={error} onRetry={refetch} />
         ) : groups.length ? (
           <>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.tabs}
-              style={styles.tabsScroller}
-              accessibilityRole="tablist"
-            >
-              {tabs.map((t) => (
-                <FilterTab
-                  key={t.id}
-                  label={t.label}
-                  count={t.count}
-                  selected={activeTab === t.id}
-                  onPress={() => setTab(t.id)}
-                />
-              ))}
-            </ScrollView>
-
             <SearchField
               value={query}
               onChangeText={setQuery}
@@ -109,16 +111,14 @@ function CourseContent() {
 
             {searching && found ? (
               <Text style={styles.resultCount} accessibilityLiveRegion="polite">
-                {`${found} ${found === 1 ? "course matches" : "courses match"} “${query.trim()}”${inSemester}`}
+                {`${found} ${found === 1 ? "course matches" : "courses match"} “${query.trim()}”`}
               </Text>
             ) : null}
 
             {searching && !found ? (
               <EmptyState
                 title="No courses found"
-                message={`Nothing matches “${query.trim()}”${inSemester}. Try a course code like ${
-                  groups[0]?.courses[0]?.code || "SWE201"
-                } or a class.`}
+                message={`Nothing matches “${query.trim()}”${context ? ` in ${context}` : ""}. Try a course code or a class${filterCount(scope) ? ", or use fewer filters" : ""}.`}
               />
             ) : null}
 
@@ -129,7 +129,7 @@ function CourseContent() {
                   caption={`${group.courses.length} ${group.courses.length === 1 ? "course" : "courses"} · ${group.credits} credits`}
                 />
                 {group.courses.map((course) => (
-                  <CourseCard key={course.id} course={course} onPress={() => open(course)} />
+                  <CourseCard key={course.id} course={course} showBranch={!branch} onPress={() => open(course)} />
                 ))}
               </View>
             ))}
@@ -150,11 +150,10 @@ const makeStyles = (c) =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.page },
   scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32, gap: 16 },
-  header: { gap: 2 },
+  header: { flexDirection: "row", alignItems: "center", gap: 16 },
   title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.textPrimary },
+  context: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 21, color: c.primaryText },
   subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
-  tabsScroller: { marginHorizontal: -20, flexGrow: 0 },
-  tabs: { columnGap: 8, paddingHorizontal: 20 },
-  group: { gap: 12 },
+  group: { gap: 12, marginTop: 4 },
   resultCount: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary, marginBottom: -4 },
   });

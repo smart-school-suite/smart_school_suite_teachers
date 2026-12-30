@@ -1,42 +1,17 @@
 import { Skeleton } from "moti/skeleton";
-import { ScrollView, View } from "react-native";
-import { utilityStyles } from "../../styles/utility";
+import { View } from "react-native";
 import { useColors } from "../../theme/ThemeScope";
-export const CourseScreenTabsSkeleton = () => {
-   const mode = useColors().scheme;
-   return  (
-     <>
-           <ScrollView
-        horizontal={true}
-        contentContainerStyle={{
-          columnGap: 12,
-        }}
-      >
-        {[...Array(10)].map((_items, index) => (
-          <Skeleton colorMode={mode} width={150} height={45} key={index} />
-        ))}
-      </ScrollView>
-     </>
-   )
-}
 
-export const CourseListSkeleteon = () => {
-   const mode = useColors().scheme;
-   return (
-     <>
-           <ScrollView>
-        <View style={[utilityStyles.flexCol, utilityStyles.gMd]}>
-          {[...Array(10)].map((_items, index) => (
-            <View
-              style={[utilityStyles.flexCol, utilityStyles.gMd]}
-              key={index}
-            >
-              <Skeleton colorMode={mode} width={100} height={10} />
-              <Skeleton colorMode={mode} width={"100%"} height={175} />
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-     </>
-   )
+/** The search field, a semester's title and its course cards. */
+export default function CourseScreenSkeleton() {
+  const mode = useColors().scheme;
+  return (
+    <View style={{ gap: 16 }} accessibilityLabel="Loading your courses">
+      <Skeleton colorMode={mode} width="100%" height={48} radius={14} />
+      <Skeleton colorMode={mode} width={150} height={24} />
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} colorMode={mode} width="100%" height={220} radius={24} />
+      ))}
+    </View>
+  );
 }

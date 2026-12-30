@@ -9,10 +9,10 @@ import DarkModeSheet from "./sheetContent/DarkModeSheet";
 import DiscardTimesSheet from "./sheetContent/DiscardTimesSheet";
 import ExamActionSheet from "./sheetContent/ExamActionSheet";
 import ExamSheet from "./sheetContent/ExamSheet";
+import FilterSheet from "./sheetContent/FilterSheet";
 import LectureSheet from "./sheetContent/LectureSheet";
 import LogoutSheet from "./sheetContent/LogoutSheet";
 import PreviewTimesSheet from "./sheetContent/PreviewTimesSheet";
-import ScheduleFilterSheet from "./sheetContent/ScheduleFilterSheet";
 import SemesterSheet from "./sheetContent/SemesterSheet";
 
 registerSheet("branch-sheet", BranchSheet);
@@ -28,5 +28,5 @@ registerSheet("copy-times-sheet", CopyTimesSheet);
 registerSheet("discard-times-sheet", DiscardTimesSheet);
 registerSheet("preview-times-sheet", PreviewTimesSheet);
 registerSheet("choice-sheet", ChoiceSheet);
-registerSheet("schedule-filter-sheet", ScheduleFilterSheet);
+registerSheet("filter-sheet", FilterSheet);
 registerSheet("semester-sheet", SemesterSheet);
