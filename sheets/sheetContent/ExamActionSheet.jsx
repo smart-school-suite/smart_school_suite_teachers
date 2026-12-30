@@ -44,7 +44,7 @@ function ExamActionSheetBody(props) {
       Icon: CalendarLine,
       note: timetableReady ? "See dates, times and halls" : "Not published yet",
       disabled: !timetableReady,
-      onPress: () => router.push(timetablePath(examId, resit)),
+      onPress: () => router.push(timetablePath(examId, resit, exam?.school_branch?.id)),
     },
     {
       label: "Exam details",

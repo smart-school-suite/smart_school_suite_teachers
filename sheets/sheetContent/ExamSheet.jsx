@@ -73,7 +73,7 @@ function ExamSheetBody(props) {
     } catch {
       // The sheet may already be closed.
     }
-    router.push(timetablePath(examId, baseKind.id === "resit"));
+    router.push(timetablePath(examId, baseKind.id === "resit", exam.school_branch?.id));
   };
 
   const iconColor = c.primaryText;
