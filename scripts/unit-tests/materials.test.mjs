@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allMaterials, extensionOf, fileSize, fileType, materialLine, nextPage, readyFile, shortDate, titleFrom } from "./materials.mjs";
+import { allMaterials, extensionOf, fileSize, fileType, materialLine, materialsSummary, nextPage, readyFile, shortDate, titleFrom } from "./materials.mjs";
 
 const PDF = "application/pdf";
 const pick = (change) => ({ name: "Week 1.pdf", mimeType: PDF, size: 2000, uri: "file:///a", ...change });
@@ -48,4 +48,23 @@ test("pages become one list, each material once", () => {
   assert.equal(nextPage({ meta: { pagination: { current_page: 1, last_page: 2 } } }), 2);
   assert.equal(nextPage({ meta: { pagination: { current_page: 2, last_page: 2 } } }), undefined);
   assert.equal(nextPage({}), undefined);
+});
+
+test("a course card says what was added and what to do next", () => {
+  const now = new Date("2026-12-30T10:00:00");
+  const say = (materials, uploads) => {
+    const { status, title, hint, action } = materialsSummary(materials, uploads, now);
+    return [status, title, hint, action];
+  };
+  const some = (count, hidden_count = 0) => ({ count, hidden_count, last_added_at: "2026-12-28T10:00:00" });
+  assert.deepEqual(say(some(0)), ["empty", "No materials yet", "Share notes or slides", "Add"]);
+  assert.deepEqual(say(some(1)), ["added", "1 material added", "Last added 28 Dec", "Manage"]);
+  assert.deepEqual(say(some(4, 1)), ["added", "4 materials added", "1 hidden from students", "Manage"]);
+  assert.equal(say(some(2, 2))[2], "Hidden from students");
+  // What is happening now comes first; a finished upload is already counted.
+  assert.deepEqual(say(some(4), [{ status: "uploading" }, { status: "failed" }]).slice(0, 2), ["busy", "Uploading 1 file"]);
+  assert.deepEqual(say(some(0), [{ status: "failed" }, { status: "failed" }]), ["failed", "2 files not uploaded", "See what went wrong", "Review"]);
+  assert.equal(say(some(1), [{ status: "completed" }])[0], "added");
+  // An API that doesn't count them yet.
+  assert.deepEqual(say(null), ["unknown", "Learning materials", null, "Open"]);
 });

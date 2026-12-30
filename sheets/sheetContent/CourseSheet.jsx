@@ -6,6 +6,7 @@ import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { DepartmentLine } from "../../assets/icons/DepartmentLine";
 import { Level } from "../../assets/icons/Level";
 import { SchoolLine } from "../../assets/icons/SchoolLine";
+import { materialsPage } from "../../utils/materials";
 import { branchLabel, classLabel } from "../../utils/teaching";
 import { CourseCodeRow, CourseTypePills, JointCourseCard } from "../../components/course/courseParts";
 import CourseStats from "../../components/course/CourseStats";
@@ -61,7 +62,7 @@ function CourseSheetBody(props) {
   const close = () => SheetManager.hide(props.sheetId);
   const openMaterials = async () => {
     await close();
-    router.push({ pathname: "/course-materials/[courseId]", params: { courseId: course.id, title: course.title } });
+    router.push(materialsPage(course));
   };
 
   return (
@@ -124,7 +125,7 @@ function CourseSheetBody(props) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Button label="Learning materials" onPress={openMaterials} />
+        <Button label={course.materials?.count ? "Manage materials" : "Add materials"} onPress={openMaterials} />
         <Button kind="plain" label="Done" onPress={close} />
       </View>
     </ActionSheet>

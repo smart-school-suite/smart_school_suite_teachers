@@ -6,6 +6,10 @@ import { nextPage } from "../../../utils/materials";
 
 const KEY = "course-materials";
 
+// The course cards count the materials too.
+const refresh = (queryClient) =>
+  Promise.allSettled([queryClient.invalidateQueries({ queryKey: [KEY] }), queryClient.invalidateQueries({ queryKey: ["courses", "teacher"] })]);
+
 /** A course's materials, a page at a time. */
 export const useMaterials = (teacherId, courseId, search) =>
   useInfiniteQuery({
@@ -20,7 +24,7 @@ export const useMaterials = (teacherId, courseId, search) =>
 
 const useChange = (mutationFn) => {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: [KEY] }) });
+  return useMutation({ mutationFn, onSuccess: () => refresh(queryClient) });
 };
 export const useUpdateMaterial = () => useChange(updateMaterial);
 export const useDeleteMaterial = () => useChange(deleteMaterial);
@@ -39,7 +43,7 @@ export const useCompletedUploads = () => {
   const queryClient = useQueryClient();
   useEffect(() => {
     setUploadCompletedHandler((upload) => {
-      queryClient.invalidateQueries({ queryKey: [KEY] }).finally(() => materialUploads.dismiss(upload.key));
+      refresh(queryClient).then(() => materialUploads.dismiss(upload.key));
     });
     return () => setUploadCompletedHandler(null);
   }, [queryClient]);
