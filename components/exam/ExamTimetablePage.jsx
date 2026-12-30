@@ -35,8 +35,9 @@ const clampDay = (date, period) => {
 /**
  * An exam's (or, with `resit`, a resit's) timetable, laid out like the
  * Schedule: the curved date wheel over its days, the chosen day's papers on
- * a timeline, and live statuses (on now, up next, done) on exam days. Papers
- * of the teacher's own courses, and those they invigilate, are tagged.
+ * a timeline, and live statuses (on now, up next, done) on exam days. Only
+ * the papers of the teacher's own courses; of an exam they only invigilate,
+ * the papers they supervise.
  */
 export default function ExamTimetablePage({ resit = false }) {
   return (
@@ -130,7 +131,7 @@ function ExamTimetableContent({ resit }) {
           <EmptyState
             mascot="sad"
             title="Timetable not published yet"
-            message="The papers will show here once your school publishes the timetable."
+            message="Your papers will show here once your school publishes the timetable."
           />
         )}
       </View>
@@ -264,7 +265,7 @@ function ExamTimetableView({ exam, resit, papers, period, refreshing, onRefresh 
           <EmptyState
             mascot="happy"
             title={`No papers ${isToday ? "today" : `on ${weekday}`}`}
-            message="Pick a marked day to see its papers."
+            message="Pick a marked day to see your papers."
           />
         )}
       </Animated.ScrollView>

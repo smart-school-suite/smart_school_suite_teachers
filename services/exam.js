@@ -1,7 +1,7 @@
 import axiosInstance from "../axios/authAxios";
 import { BRANCH_HEADER } from "../utils/schoolBranches";
 
-/** The exams of the teacher's classes and those they invigilate, grouped by semester. */
+/** The exams the teacher's courses are written in, at all their schools, grouped by semester. */
 export const getTeacherExams = async () => {
   const response = await axiosInstance.get("exam/teacher/exams");
   return response.data;
@@ -16,3 +16,11 @@ export const getTeacherExamTimetable = async (examId, resit = false, branchId = 
   );
   return response.data;
 };
+
+const marksUrl = (examId, courseId) => `exam/teacher/exams/${encodeURIComponent(examId)}/courses/${encodeURIComponent(courseId)}/marks`;
+
+/** The mark sheet of one of the teacher's courses in an exam: every student, and the grades. */
+export const getMarks = async (examId, courseId) => (await axiosInstance.get(marksUrl(examId, courseId))).data;
+
+/** Saves `marks` ([{ candidate_id, mark }], null removes one), all or none; answers the sheet as it now is. */
+export const saveMarks = async (examId, courseId, marks) => (await axiosInstance.put(marksUrl(examId, courseId), { marks })).data;

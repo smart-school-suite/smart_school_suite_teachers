@@ -39,12 +39,6 @@ export function toExamGroups(response) {
     .filter((g) => g.exams.length);
 }
 
-/** Tabs: "All" + one per semester, with counts. */
-export const toExamTabs = (groups) => [
-  { id: "all", label: "All", count: groups.reduce((sum, g) => sum + g.exams.length, 0) },
-  ...groups.map((g) => ({ id: g.semesterId, label: g.semester, count: g.exams.length })),
-];
-
 /** "13 – 24 Dec 2026", "28 Nov – 3 Dec 2026" or "30 Dec 2026 – 4 Jan 2027": the exam window, short. */
 export function examPeriod(start, end) {
   const a = fromDateKey(start);

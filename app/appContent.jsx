@@ -33,6 +33,7 @@ const AppContent = () => {
           <Stack.Screen name="event/[eventId]" />
           <Stack.Screen name="preferred-times/[schoolSemesterId]" options={SCREEN_MOTION} />
           <Stack.Screen name="course-materials/[courseId]" options={SCREEN_MOTION} />
+          <Stack.Screen name="exam-marks/[examId]" options={SCREEN_MOTION} />
           <Stack.Screen name="exam/exam-timetable" />
           <Stack.Screen name="exam/resit-timetable" />
         </Stack.Protected>
