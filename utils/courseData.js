@@ -56,6 +56,8 @@ export function toCourseGroups(groups) {
           students: c.students_count == null ? null : Number(c.students_count) || 0,
           weeklyLessons: Number(c.weekly_lessons) || 0,
           branch: c.school_branch ?? null,
+          // { count, hidden_count, last_added_at }; null when the API does not say.
+          materials: c.materials ?? null,
         }));
       return {
         semesterId: group?.semesterId || `semester-${i}`,

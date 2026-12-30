@@ -93,3 +93,31 @@ export const nextPage = (page) => {
   const { current_page: now, last_page: last } = page?.meta?.pagination ?? {};
   return now && last && now < last ? now + 1 : undefined;
 };
+
+/**
+ * What a course card says about its materials, and what its button does:
+ * { status: "empty" | "added" | "busy" | "failed" | "unknown", title, hint, action }.
+ * `materials` is the API's { count, hidden_count, last_added_at }; `uploads` are the course's.
+ */
+export const materialsSummary = (materials, uploads = [], now) => {
+  const count = Number(materials?.count) || 0;
+  const action = count ? "Manage" : "Add";
+  const files = (n) => `${n} ${n === 1 ? "file" : "files"}`;
+  const going = uploads.filter((u) => u.status !== "failed" && u.status !== "completed").length;
+  const failed = uploads.filter((u) => u.status === "failed").length;
+  if (going) return { status: "busy", title: `Uploading ${files(going)}`, hint: "You can keep using the app", action: "View" };
+  if (failed) return { status: "failed", title: `${files(failed)} not uploaded`, hint: "See what went wrong", action: "Review" };
+  if (!materials) return { status: "unknown", title: "Learning materials", hint: null, action: "Open" };
+  if (!count) return { status: "empty", title: "No materials yet", hint: "Share notes or slides", action };
+  const hidden = Number(materials.hidden_count) || 0;
+  const added = shortDate(materials.last_added_at, now);
+  return {
+    status: "added",
+    title: `${count} ${count === 1 ? "material" : "materials"} added`,
+    hint: hidden ? (hidden === count ? "Hidden from students" : `${hidden} hidden from students`) : added && `Last added ${added}`,
+    action,
+  };
+};
+
+/** Where a course's materials are. */
+export const materialsPage = (course) => ({ pathname: "/course-materials/[courseId]", params: { courseId: course.id, title: course.title } });
