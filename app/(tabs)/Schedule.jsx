@@ -7,7 +7,7 @@ import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } 
 import { SafeAreaView } from "react-native-safe-area-context";
 import DateWheel from "../../components/schedule/DateWheel";
 import { FreeRow, LectureRow } from "../../components/schedule/LectureRow";
-import { ScheduleFilters, SchoolSwitch } from "../../components/schedule/ScopeControls";
+import FilterButton from "../../components/ui/FilterButton";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { useSelector } from "react-redux";
 import { useTeacherTimetable } from "../../hooks/api/timetable/useTeacherTimetable";
@@ -17,7 +17,7 @@ import { compareDay, formatClock, getDaySchedule, toDateKey } from "../../utils/
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { courseLectures, isLecture, toSemester, withFreePeriods } from "../../utils/scheduleData";
-import { classChoices, oneSemester, schoolChoices, semesterChoices, semesterOn, settle } from "../../utils/scheduleScope";
+import { filterCount, oneSemester, semesterOn, settle } from "../../utils/scheduleScope";
 import { isResit, timetablePath } from "../../utils/examTimetable";
 import { branchLabel, classLabel, dutiesOn, dutiesSummary, nextDutyDay } from "../../utils/teaching";
 
@@ -124,12 +124,6 @@ function ScheduleContent() {
   );
 }
 
-/** Opens a list to choose from; `all` is its first option, for no choice. */
-const choose = ({ title, subtitle, all, groups, value, onChange }) =>
-  SheetManager.show("choice-sheet", {
-    payload: { title, subtitle, value, onChange, groups: [{ options: [{ id: null, ...all }] }, ...groups] },
-  });
-
 function ScheduleView({ duties, semester, allRows, rows, scope, onScope, published, refreshing, onRefresh }) {
   const styles = useThemedStyles(makeStyles);
   const palette = useColors();
@@ -185,43 +179,20 @@ function ScheduleView({ duties, semester, allRows, rows, scope, onScope, publish
 
   const weekday = selected.toLocaleDateString("en-GB", { weekday: "long" });
   // What is chosen, in words.
-  const schools = schoolChoices(allRows);
-  const branch = scope.schoolId ? schools.find((s) => s.id === scope.schoolId)?.branch : null;
+  const branch = scope.schoolId ? allRows.find((row) => row.schoolId === scope.schoolId)?.branch : null;
   const chosenClass = scope.classId ? allRows.find((row) => row.classId === scope.classId) : null;
   const className = chosenClass ? classLabel({ specialty_name: chosenClass.specialty, level_name: chosenClass.level }) : null;
   const semesterLabel = oneSemester(rows.filter((row) => row.start <= dateKey && dateKey <= row.end)) || oneSemester(rows);
 
-  const chooseSchool = () =>
-    choose({
-      title: "Choose a school",
-      subtitle: "Show your schedule at one school, or at all of them.",
-      all: { name: "All schools", hint: "Your whole schedule together" },
-      groups: [{ options: schools.map((s) => ({ id: s.id, name: branchLabel(s.branch) || "Your school", hint: s.hint })) }],
-      value: scope.schoolId,
-      onChange: (id) => onScope({ schoolId: id }),
-    });
-  const chooseClass = () => {
-    const groups = classChoices(allRows, scope);
-    choose({
-      title: "Choose a class",
-      subtitle: "Show only the lessons and exams of one specialty.",
-      all: { name: "All classes", hint: branch ? `At ${branchLabel(branch)}` : "At every school" },
-      // The school only needs saying when there are several.
-      groups: groups.map((g) => ({ title: groups.length > 1 ? branchLabel(g.branch) || "Your school" : undefined, options: g.options })),
-      value: scope.classId,
-      onChange: (id) => onScope({ classId: id }),
-    });
-  };
-  const chooseSemester = () =>
-    choose({
-      title: "Choose a semester",
-      subtitle: className ? `The semesters of ${className}.` : "Show the schedule of one semester.",
-      all: { name: "All semesters", hint: "Running now and coming up" },
-      groups: [{ options: semesterChoices(allRows, scope) }],
-      value: scope.semesterKey,
-      onChange: (id) => onScope({ semesterKey: id }),
-    });
-  const chosenSemester = scope.semesterKey ? allRows.find((row) => row.semesterKey === scope.semesterKey)?.semester : null;
+  // Always says what the page is narrowed to; the school only once it is one.
+  const context = [
+    className,
+    semesterLabel && (branch || scope.semesterKey) ? `${semesterLabel} timetable` : null,
+    className ? branch?.abbreviation || branchLabel(branch) : branchLabel(branch),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const openFilters = () => SheetManager.show("schedule-filter-sheet", { payload: { rows: allRows, scope, onApply: onScope } });
 
   // On an empty day: the way to the next one with something on it.
   const nextDay = useMemo(
@@ -248,21 +219,16 @@ function ScheduleView({ duties, semester, allRows, rows, scope, onScope, publish
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.top}>
         <View style={styles.header}>
-          <Title />
-          <SchoolSwitch branch={branch} onPress={chooseSchool} />
+          <View style={styles.heading}>
+            <Title />
+            {context ? (
+              <Text style={styles.subtitle} numberOfLines={3}>
+                {context}
+              </Text>
+            ) : null}
+          </View>
+          <FilterButton count={filterCount(scope)} onPress={openFilters} />
         </View>
-        {/* Which timetable this is, once one school is chosen. */}
-        {branch ? (
-          <Text style={styles.subtitle} numberOfLines={2}>
-            {[semesterLabel ? `${semesterLabel} timetable` : null, branchLabel(branch)].filter(Boolean).join(" · ")}
-          </Text>
-        ) : null}
-        <ScheduleFilters
-          className={className}
-          semester={chosenSemester}
-          onPick={(what) => (what === "class" ? chooseClass() : chooseSemester())}
-          onClear={(what) => onScope(what === "class" ? { classId: null } : { semesterKey: null })}
-        />
 
         <DateWheel
           selected={selected}
@@ -354,7 +320,7 @@ const makeStyles = (c) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
   heading: { flex: 1, minWidth: 0, gap: 2 },
   title: { flexShrink: 0, fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.textPrimary },
-  subtitle: { marginTop: -12, fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
+  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
   pressed: { backgroundColor: c.pressed },
   dayHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
   dayTitle: { fontFamily: "Poppins_700Bold", fontSize: 18, lineHeight: 26, color: c.textPrimary },

@@ -176,3 +176,20 @@ export const semesterChoices = (rows, scope) =>
     })
     // What ended is listed newest first, the rest in the order they start.
     .sort((a, b) => rank(a) - rank(b) || (a.status === "finished" ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start)));
+
+/** How many filters are on. */
+export const filterCount = (scope) => Object.keys(EVERYTHING).filter((key) => scope?.[key]).length;
+
+/** Groups of options with only those that have every word typed; a group's title counts too. */
+export function searchGroups(groups, query) {
+  const words = text(query).toLowerCase().split(/\s+/).filter(Boolean);
+  return groups
+    .map((group) => ({
+      ...group,
+      options: group.options.filter((o) => {
+        const all = [o.name, o.hint, group.title].join(" ").toLowerCase();
+        return words.every((word) => all.includes(word));
+      }),
+    }))
+    .filter((group) => group.options.length);
+}

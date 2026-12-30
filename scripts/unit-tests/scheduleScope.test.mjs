@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classChoices, EVERYTHING, oneSemester, rowsIn, scheduleIn, schoolChoices, semesterChoices, semesterOn, settle, toRows } from "./scheduleScope.mjs";
+import { classChoices, EVERYTHING, filterCount, oneSemester, rowsIn, scheduleIn, schoolChoices, searchGroups, semesterChoices, semesterOn, settle, toRows } from "./scheduleScope.mjs";
 
 const A = { id: "a", name: "School A", abbreviation: "A" };
 const B = { id: "b", name: "School B", abbreviation: "B" };
@@ -84,4 +84,13 @@ test("missing data shows nothing, without failing", () => {
   assert.deepEqual(toRows(undefined), []);
   const none = scheduleIn(undefined, [], EVERYTHING);
   assert.deepEqual([none.rows, none.papers, none.start, none.end, none.published], [[], [], null, null, false]);
+});
+
+test("filters are counted, and long lists can be searched by name, level or school", () => {
+  assert.deepEqual([filterCount(EVERYTHING), filterCount({ schoolId: "a", classId: null, semesterKey: "26|1" })], [0, 2]);
+  const groups = classChoices(rows, EVERYTHING).map((g) => ({ title: g.branch.name, options: g.options }));
+  const found = (query) => searchGroups(groups, query).map((g) => g.options.map((o) => o.id));
+  assert.deepEqual(found("SWE 100"), [["swe"]]);
+  assert.deepEqual(found("school b"), [["nur"]]);
+  assert.deepEqual([found(" ").length, found("zzz")], [2, []]);
 });
