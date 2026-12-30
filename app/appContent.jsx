@@ -4,9 +4,11 @@ import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import PushNotificationsBridge from "../components/PushNotificationsBridge";
 import { SCREEN_MOTION } from "../constants/motion";
+import { useCompletedUploads } from "../hooks/api/material/useMaterials";
 
 const AppContent = () => {
   const router = useRouter();
+  useCompletedUploads();
   const isAuthenticated = useSelector((state) => Boolean(state.auth?.isAuthenticated));
 
   // When the teacher signs in, always land on the Home tab. Only reacts to
@@ -30,6 +32,7 @@ const AppContent = () => {
           <Stack.Screen name="notification" />
           <Stack.Screen name="event/[eventId]" />
           <Stack.Screen name="preferred-times/[schoolSemesterId]" options={SCREEN_MOTION} />
+          <Stack.Screen name="course-materials/[courseId]" options={SCREEN_MOTION} />
           <Stack.Screen name="exam/exam-timetable" />
           <Stack.Screen name="exam/resit-timetable" />
         </Stack.Protected>

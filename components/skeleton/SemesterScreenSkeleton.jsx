@@ -14,9 +14,11 @@ function Blocks({ sizes }) {
 }
 
 const SCREEN = [["100%", 48], ["100%", 46], [180, 20], ["100%", 260], ["100%", 260]];
+const MATERIALS = [["100%", 82], ["100%", 82], ["100%", 82], ["100%", 82]];
 const TIMES = [["70%", 20], ["100%", 40], ["100%", 420]];
 
 export default function SemesterScreenSkeleton() {
   return <Blocks sizes={SCREEN} />;
 }
+export const MaterialsSkeleton = () => <Blocks sizes={MATERIALS} />;
 export const PreferredTimesSkeleton = () => <Blocks sizes={TIMES} />;

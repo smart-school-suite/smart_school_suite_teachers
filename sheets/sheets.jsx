@@ -12,6 +12,8 @@ import ExamSheet from "./sheetContent/ExamSheet";
 import FilterSheet from "./sheetContent/FilterSheet";
 import LectureSheet from "./sheetContent/LectureSheet";
 import LogoutSheet from "./sheetContent/LogoutSheet";
+import MaterialFormSheet from "./sheetContent/MaterialFormSheet";
+import MaterialSheet from "./sheetContent/MaterialSheet";
 import PreviewTimesSheet from "./sheetContent/PreviewTimesSheet";
 import SemesterSheet from "./sheetContent/SemesterSheet";
 
@@ -29,4 +31,6 @@ registerSheet("discard-times-sheet", DiscardTimesSheet);
 registerSheet("preview-times-sheet", PreviewTimesSheet);
 registerSheet("choice-sheet", ChoiceSheet);
 registerSheet("filter-sheet", FilterSheet);
+registerSheet("material-sheet", MaterialSheet);
+registerSheet("material-form-sheet", MaterialFormSheet);
 registerSheet("semester-sheet", SemesterSheet);
