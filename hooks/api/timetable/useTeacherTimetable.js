@@ -1,34 +1,45 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { getTeacherTimetable } from "../../../services/timetable";
+import { getTeacherSchedule } from "../../../services/timetable";
 import { toExamPapers } from "../../../utils/examTimetable";
 import { toSemester, toWeekAgenda } from "../../../utils/scheduleData";
+import { EVERYTHING, oneSemester, scheduleIn, settle, toRows } from "../../../utils/scheduleScope";
 
 /**
- * The signed-in teacher's timetable. Next to the query's own fields:
- * `semester` (toSemester, or null when there is none), `semesterId`,
- * `published`, and `agenda` for utils/teaching.js dutiesOn:
- * { week, papers, examPeriods }.
+ * The signed-in teacher's timetable at every school, or within `wanted`
+ * (see utils/scheduleScope.js). Next to the query's own fields:
+ * `allRows` (every class and semester, to choose from), `scope` (what is left
+ * of `wanted`), `rows` (those shown), `semester` (the calendar they cover, see
+ * toSemester, or null when there is nothing), `published`, and `agenda` for
+ * utils/teaching.js dutiesOn.
  */
-export const useTeacherTimetable = (teacherId) => {
+export const useTeacherTimetable = (teacherId, wanted = EVERYTHING) => {
   const query = useQuery({
-    queryKey: ["timetable", teacherId, "current"],
-    queryFn: getTeacherTimetable,
+    queryKey: ["timetable", teacherId, "schedule"],
+    queryFn: getTeacherSchedule,
     enabled: !!teacherId,
   });
   const payload = query.data?.data;
-  const parsed = useMemo(
-    () => ({
-      semester: payload?.school_semester ? toSemester(payload.school_semester) : null,
-      semesterId: payload?.school_semester?.id ?? "semester",
-      published: Boolean(payload?.timetable),
+  const allRows = useMemo(() => toRows(payload), [payload]);
+  const { schoolId, classId, semesterKey } = settle(allRows, wanted);
+  const parsed = useMemo(() => {
+    const scope = { schoolId, classId, semesterKey };
+    const shown = scheduleIn(payload, allRows, scope);
+    return {
+      scope,
+      rows: shown.rows,
+      published: shown.published,
+      semester:
+        shown.rows.length || shown.papers.length
+          ? toSemester({ start_date: shown.start, end_date: shown.end, semester: { name: oneSemester(shown.rows) } })
+          : null,
       agenda: {
-        week: toWeekAgenda(payload?.timetable),
-        papers: toExamPapers(payload?.papers),
-        examPeriods: payload?.exam_periods ?? [],
+        week: toWeekAgenda(shown.timetable),
+        papers: toExamPapers(shown.papers),
+        examPeriods: shown.examPeriods,
+        classId,
       },
-    }),
-    [payload],
-  );
-  return { ...query, ...parsed };
+    };
+  }, [payload, allRows, schoolId, classId, semesterKey]);
+  return { ...query, allRows, ...parsed };
 };

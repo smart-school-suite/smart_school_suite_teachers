@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { branchLabel, classesLine, dutiesOn, dutiesSummary, lessonsOn } from "./teaching.mjs";
+import { branchLabel, classesLine, dutiesOn, dutiesSummary, lessonsOn, nextDutyDay } from "./teaching.mjs";
 
 const swe = { specialty_id: "swe", specialty_name: "Software Engineering", level_name: "Level 100", starts_on: "2026-10-05", ends_on: "2027-01-29" };
 const cs = { specialty_id: "cs", specialty_name: "Computer Science", level_name: "Level 100", starts_on: "2026-10-12", ends_on: "2027-02-05" };
@@ -41,4 +41,13 @@ test("a class in exams has no lessons, the others go on, and papers are added", 
   assert.equal(dutiesSummary(items), "1 lecture · 1 exam paper");
   assert.deepEqual(ids(dutiesOn(agenda, day("2026-11-30"))), ["own", "joint"]);
   assert.equal(dutiesSummary([]), "");
+});
+
+test("a chosen class only has its own lessons, and not while it is in exams", () => {
+  const agenda = { week, classId: "cs", examPeriods: [{ specialty_id: "cs", first_day: "2026-11-23", last_day: "2026-11-27" }] };
+  assert.deepEqual(ids(dutiesOn(agenda, day("2026-11-16"))), ["joint"]);
+  assert.deepEqual(ids(dutiesOn(agenda, day("2026-11-23"))), []);
+  // From that Monday, the next lesson is a week later; after the semester there is none.
+  assert.equal(nextDutyDay(agenda, day("2026-11-16"), day("2027-02-05")).getDate(), 30);
+  assert.equal(nextDutyDay(agenda, day("2027-02-01"), day("2027-02-05")), null);
 });

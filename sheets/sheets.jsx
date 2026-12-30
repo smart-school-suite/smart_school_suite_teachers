@@ -1,6 +1,7 @@
 import { registerSheet } from "react-native-actions-sheet";
 import AnnouncementSheet from "./sheetContent/AnnouncementSheet";
 import BranchSheet from "./sheetContent/BranchSheet";
+import ChoiceSheet from "./sheetContent/ChoiceSheet";
 import ClearCacheSheet from "./sheetContent/ClearCacheSheet";
 import CopyTimesSheet from "./sheetContent/CopyTimesSheet";
 import CourseSheet from "./sheetContent/CourseSheet";
@@ -11,7 +12,6 @@ import ExamSheet from "./sheetContent/ExamSheet";
 import LectureSheet from "./sheetContent/LectureSheet";
 import LogoutSheet from "./sheetContent/LogoutSheet";
 import PreviewTimesSheet from "./sheetContent/PreviewTimesSheet";
-import SchoolScopeSheet from "./sheetContent/SchoolScopeSheet";
 import SemesterSheet from "./sheetContent/SemesterSheet";
 
 registerSheet("branch-sheet", BranchSheet);
@@ -26,5 +26,5 @@ registerSheet("exam-action-sheet", ExamActionSheet);
 registerSheet("copy-times-sheet", CopyTimesSheet);
 registerSheet("discard-times-sheet", DiscardTimesSheet);
 registerSheet("preview-times-sheet", PreviewTimesSheet);
-registerSheet("school-scope-sheet", SchoolScopeSheet);
+registerSheet("choice-sheet", ChoiceSheet);
 registerSheet("semester-sheet", SemesterSheet);

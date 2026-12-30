@@ -26,6 +26,9 @@ export function classesLine(classes) {
   return labels.length === 1 ? labels[0] : `${labels[0]} +${labels.length - 1} more`;
 }
 
+/** A lesson several classes have together that day. */
+export const sharedLesson = (item) => !item.paper && (item.classes?.length ?? 0) > 1;
+
 const pad = (n) => String(n).padStart(2, "0");
 const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
@@ -52,11 +55,25 @@ export function lessonsOn(week, date, examPeriods = []) {
     .filter((lesson) => lesson.classes.length);
 }
 
-/** Everything on `date`: the lessons, and the teacher's exam papers (toExamPapers). */
-export const dutiesOn = ({ week, papers = [], examPeriods = [] }, date) => [
-  ...lessonsOn(week, date, examPeriods),
+/**
+ * Everything on `date`: the lessons, and the teacher's exam papers (toExamPapers).
+ * With `classId`, only lessons that class has that day.
+ */
+export const dutiesOn = ({ week, papers = [], examPeriods = [], classId = null }, date) => [
+  ...lessonsOn(week, date, examPeriods).filter((l) => !classId || l.classes.some((c) => c.specialty_id === classId)),
   ...papers.filter((p) => p.date === keyOf(date)),
 ];
+
+/** The next day after `date`, up to `last`, with something on it, or null. */
+export function nextDutyDay(agenda, date, last) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  for (let i = 0; i < 366; i++) {
+    d.setDate(d.getDate() + 1);
+    if (last && d > last) return null;
+    if (dutiesOn(agenda, d).length) return d;
+  }
+  return null;
+}
 
 const count = (n, one) => (n ? `${n} ${n === 1 ? one : `${one}s`}` : null);
 

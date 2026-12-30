@@ -12,6 +12,7 @@ import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import SearchField from "../../components/ui/SearchField";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import { MOTION } from "../../constants/motion";
+import { useSchoolScope } from "../../hooks/useSchoolScope";
 import { useTeacherSemesters } from "../../hooks/api/semester/useTeacherSemesters";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
@@ -52,7 +53,7 @@ function SemesterContent() {
   const user = useSelector((state) => state.auth.user);
   const { data, isLoading, isError, error, refetch, isRefetching } = useTeacherSemesters(user?.id);
   const [tab, setTab] = useState("all");
-  const [schoolId, setSchoolId] = useState(null);
+  const [schoolId, setSchoolId] = useSchoolScope(user?.id);
   const [query, setQuery] = useState("");
   const searching = query.trim().length > 0;
 
@@ -65,7 +66,22 @@ function SemesterContent() {
   }, [schools, focus, query, tab]);
 
   const chooseSchool = () =>
-    SheetManager.show("school-scope-sheet", { payload: { schools, value: focus?.id ?? null, onChange: setSchoolId } });
+    SheetManager.show("choice-sheet", {
+      payload: {
+        title: "Choose a school",
+        subtitle: "Show the semesters of one school, or of all.",
+        value: focus?.id ?? null,
+        onChange: setSchoolId,
+        groups: [
+          {
+            options: [
+              { id: null, name: "All schools", hint: semesterCount(schools) },
+              ...schools.map((s) => ({ id: s.id, name: branchLabel(s.branch) || "Your school", hint: semesterCount([s]) })),
+            ],
+          },
+        ],
+      },
+    });
   const openTimes = (semester) => router.push(`/preferred-times/${encodeURIComponent(semester.id)}`);
   const openSemester = (semester) =>
     SheetManager.show("semester-sheet", { payload: { semester, onTimes: () => openTimes(semester) } });

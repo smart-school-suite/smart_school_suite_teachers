@@ -2,9 +2,9 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatClock, formatCountdown, formatDuration } from "../../utils/schedule";
-import { JointPill, PaperPills } from "../course/courseParts";
+import { JointCount, JointPill, PaperPills } from "../course/courseParts";
 import { BranchLine, ClassLine } from "../ui/MetaLine";
-import { classesLine } from "../../utils/teaching";
+import { classesLine, sharedLesson } from "../../utils/teaching";
 import Pill from "./Pill";
 
 // The "Up next" bar fills over the last hour before a lecture starts.
@@ -142,7 +142,7 @@ export default function TimetableCard({ item, width, isToday = true, onPress }) 
 
       <View style={styles.footerRow}>
         <View style={styles.grow}>
-          <ClassLine classes={item.classes} color={sub} />
+          {sharedLesson(item) ? <JointCount classes={item.classes} faded={done} /> : <ClassLine classes={item.classes} color={sub} />}
         </View>
         <Text style={[styles.duration, { color: sub }]} numberOfLines={1}>
           {formatDuration((item.end - item.start) / 60000)}

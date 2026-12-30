@@ -52,8 +52,8 @@ export function QueryError({ error, onRetry, title, message }) {
   );
 }
 
-// Shown when a request succeeded but returned nothing.
-export function EmptyState({ title, message = "Nothing to show yet.", mascot = "sad" }) {
+// Shown when a request succeeded but returned nothing. `action`: { label, onPress }.
+export function EmptyState({ title, message = "Nothing to show yet.", mascot = "sad", action }) {
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.container}>
@@ -62,6 +62,15 @@ export function EmptyState({ title, message = "Nothing to show yet.", mascot = "
         {title ? <Text style={styles.title}>{title}</Text> : null}
         <Text style={title ? styles.message : styles.title}>{message}</Text>
       </View>
+      {action ? (
+        <Pressable
+          onPress={action.onPress}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonText}>{action.label}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
