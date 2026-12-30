@@ -9,6 +9,7 @@ export default function SettingLayout() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="account/ChangePassword" />
+      <Stack.Screen name="account/Notifications" />
     </Stack>
   );
 }
