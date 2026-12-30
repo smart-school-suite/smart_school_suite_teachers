@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useRouter } from "expo-router";
+import { StyleSheet, Text, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
@@ -9,6 +10,7 @@ import { branchLabel, classLabel } from "../../utils/teaching";
 import { CourseCodeRow, CourseTypePills, JointCourseCard } from "../../components/course/courseParts";
 import CourseStats from "../../components/course/CourseStats";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import Button from "../../components/ui/Button";
 import RichContent from "../../components/ui/RichContent";
 
 function SectionTitle({ children }) {
@@ -49,12 +51,18 @@ function CourseSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const scrollStyle = useSheetScrollStyle();
   const course = props?.payload ?? {};
   const classes = Array.isArray(course.classes) ? course.classes : [];
   const departments = [...new Set(classes.map((x) => x.department_name).filter(Boolean))];
   const branch = branchLabel(course.branch);
   const iconColor = c.primaryText;
+  const close = () => SheetManager.hide(props.sheetId);
+  const openMaterials = async () => {
+    await close();
+    router.push({ pathname: "/course-materials/[courseId]", params: { courseId: course.id, title: course.title } });
+  };
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
@@ -116,9 +124,8 @@ function CourseSheetBody(props) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <TouchableOpacity style={styles.button} accessibilityRole="button" onPress={() => SheetManager.hide(props.sheetId)}>
-          <Text style={styles.buttonText}>Done</Text>
-        </TouchableOpacity>
+        <Button label="Learning materials" onPress={openMaterials} />
+        <Button kind="plain" label="Done" onPress={close} />
       </View>
     </ActionSheet>
   );
@@ -155,13 +162,5 @@ const makeStyles = (c) =>
   },
   detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
   detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
-  footer: { paddingHorizontal: 20, paddingTop: 12 },
-  button: {
-    height: 52,
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: c.primary,
-  },
-  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.onPrimary },
+  footer: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
   });

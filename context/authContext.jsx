@@ -21,6 +21,7 @@ import { getTeacherInBranch } from "../services/account";
 import { forgetDeviceOnServer } from "../services/push";
 import { getApiErrorMessage, isValidEmail } from "../utils/safe";
 import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
+import { materialUploads } from "../services/materialUploads";
 
 const AuthContext = createContext(null);
 
@@ -111,6 +112,7 @@ export const AuthProvider = ({ children }) => {
   const clearLoginNotice = useCallback(() => setLoginNotice(null), []);
 
   const clearSession = useCallback(async () => {
+    materialUploads.clear();
     await secureStorage.clearAuth();
     dispatch(handleSetUserLogout());
     queryClient.clear();
