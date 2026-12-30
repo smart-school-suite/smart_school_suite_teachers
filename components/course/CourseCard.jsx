@@ -5,7 +5,7 @@ import { BranchLine, ClassLine } from "../ui/MetaLine";
 import { JointCount } from "./courseParts";
 import { materialsPage } from "../../utils/materials";
 import CourseMaterials from "./CourseMaterials";
-import CourseStats from "./CourseStats";
+import { CourseNumbers } from "./CourseStats";
 
 /**
  * One course. Read in this order: its title, who it is for, its numbers, then
@@ -43,10 +43,7 @@ export default function CourseCard({ course, onPress, showBranch = true }) {
       <View style={{ gap: 8 }}>
         {course.classes.length > 1 ? <JointCount classes={course.classes} /> : <ClassLine classes={course.classes} />}
         {showBranch ? <BranchLine branch={course.branch} /> : null}
-      </View>
-
-      <View style={styles.stats}>
-        <CourseStats course={course} />
+        <CourseNumbers course={course} />
       </View>
 
       <CourseMaterials course={course} onPress={() => router.push(materialsPage(course))} />
@@ -59,5 +56,4 @@ const makeStyles = (c) =>
     card: { gap: 14, padding: 20, borderRadius: 24, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
     eyebrow: { fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.textSecondary },
     title: { fontFamily: "Poppins_700Bold", fontSize: 19, lineHeight: 27, color: c.textPrimary },
-    stats: { paddingTop: 16, marginTop: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
   });

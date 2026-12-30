@@ -10,7 +10,7 @@ export default function CourseScreenSkeleton() {
       <Skeleton colorMode={mode} width="100%" height={48} radius={14} />
       <Skeleton colorMode={mode} width={150} height={24} />
       {[0, 1, 2].map((i) => (
-        <Skeleton key={i} colorMode={mode} width="100%" height={300} radius={24} />
+        <Skeleton key={i} colorMode={mode} width="100%" height={250} radius={24} />
       ))}
     </View>
   );
