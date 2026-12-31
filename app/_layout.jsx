@@ -12,7 +12,8 @@ import {
   DefaultTheme,
   ThemeProvider,
 } from "@react-navigation/native";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
+import { AppState, Platform } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { SheetProvider } from "react-native-actions-sheet";
@@ -87,6 +88,12 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// On a phone, coming back to the app is what focusing the window is on the web:
+// without this, refetchOnWindowFocus never runs there.
+if (Platform.OS !== "web") {
+  AppState.addEventListener("change", (state) => focusManager.setFocused(state === "active"));
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
