@@ -1,8 +1,7 @@
 import { useRouter } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
+import { useSheetPadding, useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { ClockLine } from "../../assets/icons/ClockLine";
 import { BookLine } from "../../assets/icons/BookLine";
@@ -49,7 +48,7 @@ function ExamSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const padding = useSheetPadding();
   const scrollStyle = useSheetScrollStyle(150);
   const p = props?.payload ?? {};
   const exam = p.exam ?? {};
@@ -80,7 +79,7 @@ function ExamSheetBody(props) {
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
-      <ScrollView style={scrollStyle}>
+      <ScrollView style={scrollStyle} contentContainerStyle={padding.content}>
         <View style={styles.content}>
           <View style={styles.tags}>
             <Pill label={kind.label} color={kind.color} backgroundColor={kind.backgroundColor} />
@@ -143,7 +142,7 @@ function ExamSheetBody(props) {
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[styles.footer, padding.footer]}>
         <TouchableOpacity
           style={[styles.primaryBtn, !timetableReady && styles.btnDisabled]}
           disabled={!timetableReady}

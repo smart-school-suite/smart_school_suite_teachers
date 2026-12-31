@@ -1,8 +1,7 @@
 import { useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
+import { useSheetPadding, useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { DepartmentLine } from "../../assets/icons/DepartmentLine";
 import { Level } from "../../assets/icons/Level";
 import { SchoolLine } from "../../assets/icons/SchoolLine";
@@ -51,7 +50,7 @@ export default function CourseSheet(props) {
 function CourseSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const insets = useSafeAreaInsets();
+  const padding = useSheetPadding();
   const router = useRouter();
   const scrollStyle = useSheetScrollStyle();
   const course = props?.payload ?? {};
@@ -67,7 +66,7 @@ function CourseSheetBody(props) {
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
-      <ScrollView style={scrollStyle} contentContainerStyle={{ paddingBottom: 8 }}>
+      <ScrollView style={scrollStyle} contentContainerStyle={padding.content}>
         <View style={styles.content}>
           <View style={styles.topRow}>
             <CourseCodeRow code={course.code} joint={course.joint} large />
@@ -124,7 +123,7 @@ function CourseSheetBody(props) {
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[styles.footer, padding.footer]}>
         <Button label={course.materials?.count ? "Manage materials" : "Add materials"} onPress={openMaterials} />
         <Button kind="plain" label="Done" onPress={close} />
       </View>

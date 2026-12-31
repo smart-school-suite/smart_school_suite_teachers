@@ -20,3 +20,22 @@ export function useSheetScrollStyle(reserve = 96) {
   const room = height - insets.top - insets.bottom - 48 - 28;
   return { maxHeight: Math.max(160, Math.round(room - reserve)), flexShrink: 1 };
 }
+
+// Room left under the last line of a sheet, so it can be scrolled clear of
+// the sheet's end (or its buttons) instead of stopping right against it.
+const SHEET_END = 40;
+
+/**
+ * Bottom paddings of a sheet, for its scrolling content: `content` when
+ * buttons are fixed below it, `end` when it is the last thing in the sheet.
+ * `footer` is for the fixed buttons. `end` and `footer` clear the phone's
+ * navigation bar.
+ */
+export function useSheetPadding() {
+  const { bottom } = useSafeAreaInsets();
+  return {
+    content: { paddingBottom: SHEET_END },
+    end: { paddingBottom: SHEET_END + bottom },
+    footer: { paddingBottom: 16 + bottom },
+  };
+}

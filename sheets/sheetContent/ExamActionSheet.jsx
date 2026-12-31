@@ -2,8 +2,7 @@ import { CalendarLine } from "@/assets/icons/CalendarLine";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
+import { useSheetPadding, useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { ExamLine } from "../../assets/icons/ExamLine";
 import { Forward } from "../../assets/icons/Forward";
 import { InfoLine } from "../../assets/icons/InfoLine";
@@ -36,7 +35,7 @@ function ExamActionSheetBody(props) {
   const timetableReady = exam.timetable_created !== false;
   const { courses, marked, total, action, status } = examSummary(exam);
   const paper = paperLine(exam, new Date());
-  const insets = useSafeAreaInsets();
+  const padding = useSheetPadding();
   const scrollStyle = useSheetScrollStyle(0);
   const muted = c.scheme === "dark" ? c.textSecondary : c.textMuted;
   // Close the sheet first so it does not stay on top of what opens next.
@@ -79,7 +78,7 @@ function ExamActionSheetBody(props) {
   ];
   return (
     <ActionSheet gestureEnabled containerStyle={styles.container} indicatorStyle={styles.handle} id={props.sheetId} {...SHEET_MOTION}>
-      <ScrollView style={scrollStyle} contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}>
+      <ScrollView style={scrollStyle} contentContainerStyle={[styles.content, padding.end]}>
         <View style={styles.heading}>
           <Text style={styles.title} accessibilityRole="header">
             {examDisplayName(exam.exam_name)}
@@ -127,7 +126,7 @@ const makeStyles = (c) =>
     container: { height: "auto", borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: c.sheet },
     // Only recoloured: the default handle is light grey, which glares on a dark sheet.
     handle: c.scheme === "dark" ? { backgroundColor: c.border } : undefined,
-    content: { paddingTop: 12, paddingBottom: 24 },
+    content: { paddingTop: 12 },
     heading: { paddingHorizontal: 20, paddingBottom: 10, gap: 2 },
     title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary },
     subtitle: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 21, color: c.textSecondary },
