@@ -1,9 +1,9 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import ActionSheet, { ScrollView } from "react-native-actions-sheet";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Back } from "../../assets/icons/Back";
 import { SHEET_MOTION } from "../../constants/motion";
-import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
+import { useSheetPadding, useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 
 /**
@@ -21,11 +21,17 @@ export default function Sheet(props) {
 function SheetFrame({ id, title, subtitle, children, footer, onBack }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const insets = useSafeAreaInsets();
-  const scrollStyle = useSheetScrollStyle(170);
+  const padding = useSheetPadding();
+  // The title and the buttons keep their full height; the content scrolls in the rest.
+  const [fixed, setFixed] = useState({ header: 0, footer: 0 });
+  const measure = (part) => (event) => {
+    const height = Math.ceil(event.nativeEvent.layout.height);
+    setFixed((now) => (now[part] === height ? now : { ...now, [part]: height }));
+  };
+  const scrollStyle = useSheetScrollStyle(Math.max(footer ? 170 : 64, fixed.header + fixed.footer));
   return (
     <ActionSheet id={id} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container} {...SHEET_MOTION}>
-      <View style={styles.header}>
+      <View style={styles.header} onLayout={measure("header")}>
         <View style={styles.titleRow}>
           {onBack ? (
             <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
@@ -39,11 +45,15 @@ function SheetFrame({ id, title, subtitle, children, footer, onBack }) {
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
       {children ? (
-        <ScrollView style={scrollStyle} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView style={scrollStyle} contentContainerStyle={[styles.content, footer ? padding.content : padding.end]} showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
       ) : null}
-      <View style={[footer && styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>{footer}</View>
+      {footer ? (
+        <View style={[styles.footer, padding.footer]} onLayout={measure("footer")}>
+          {footer}
+        </View>
+      ) : null}
     </ActionSheet>
   );
 }

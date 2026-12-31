@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import ActionSheet, { SheetManager } from "react-native-actions-sheet";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { MoonFilled } from "../../assets/icons/MoonFilled";
+import { useSheetPadding, useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { setThemePreference, useThemePreference } from "../../hooks/useThemePreference";
 
@@ -30,7 +30,8 @@ export default function DarkModeSheet(props) {
 function DarkModeSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle(0);
+  const padding = useSheetPadding();
   const choice = useThemePreference();
 
   const pick = (key) => {
@@ -40,7 +41,7 @@ function DarkModeSheetBody(props) {
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
-      <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <ScrollView style={scrollStyle} contentContainerStyle={[styles.content, padding.end]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.headerIcon}>
             <MoonFilled width={22} height={22} color={c.accentIcon} />
@@ -77,7 +78,7 @@ function DarkModeSheetBody(props) {
             );
           })}
         </View>
-      </View>
+      </ScrollView>
     </ActionSheet>
   );
 }

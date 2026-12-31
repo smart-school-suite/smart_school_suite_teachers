@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import ActionSheet, { SheetManager } from "react-native-actions-sheet";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSelector } from "react-redux";
 import { LogoutFilled } from "../../assets/icons/LogoutFilled";
 import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
+import { useSheetPadding, useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useAuth } from "../../context/authContext";
 import { getDisplayName } from "../../utils/teacher";
@@ -25,7 +25,8 @@ export default function LogoutSheet(props) {
 function LogoutSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle(0);
+  const padding = useSheetPadding();
   const { handleLogout } = useAuth();
   const user = useSelector((state) => state.auth.user);
   const [pending, setPending] = useState(false);
@@ -48,7 +49,7 @@ function LogoutSheetBody(props) {
       indicatorStyle={styles.handle}
       containerStyle={styles.container}
     >
-      <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <ScrollView style={scrollStyle} contentContainerStyle={[styles.content, padding.end]} showsVerticalScrollIndicator={false}>
         <View style={styles.iconWrap}>
           <LogoutFilled width={28} height={28} color={c.dangerStrong} />
         </View>
@@ -103,7 +104,7 @@ function LogoutSheetBody(props) {
             <Text style={styles.cancelText}>Cancel</Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </ActionSheet>
   );
 }

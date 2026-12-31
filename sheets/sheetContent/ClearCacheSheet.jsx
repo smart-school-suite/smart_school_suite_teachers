@@ -1,10 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import ActionSheet, { SheetManager } from "react-native-actions-sheet";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { CacheFilled } from "../../assets/icons/CacheFilled";
 import { Tick } from "../../assets/icons/Tick";
+import { useSheetPadding, useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { cachedDataSize, clearCachedData, formatBytes } from "../../utils/appCache";
 
@@ -25,7 +25,8 @@ const KEPT = ["You stay signed in", "Your dark mode setting", "Nothing is delete
 function ClearCacheSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle(0);
+  const padding = useSheetPadding();
   const queryClient = useQueryClient();
   const [size] = useState(() => cachedDataSize(queryClient));
   const [phase, setPhase] = useState("ask"); // ask | clearing | done
@@ -52,7 +53,7 @@ function ClearCacheSheetBody(props) {
       indicatorStyle={styles.handle}
       containerStyle={styles.container}
     >
-      <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <ScrollView style={scrollStyle} contentContainerStyle={[styles.content, padding.end]} showsVerticalScrollIndicator={false}>
         <View style={[styles.iconWrap, done && { backgroundColor: c.successSoft }]}>
           {done ? (
             <Tick width={28} height={28} color={c.successText} />
@@ -122,7 +123,7 @@ function ClearCacheSheetBody(props) {
             </>
           )}
         </View>
-      </View>
+      </ScrollView>
     </ActionSheet>
   );
 }

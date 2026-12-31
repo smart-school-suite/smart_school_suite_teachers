@@ -1,7 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
+import { useSheetPadding, useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { SchoolLine } from "../../assets/icons/SchoolLine";
 import { authorInitials, labelStyle } from "../../components/home/announcementStyles";
@@ -53,7 +52,7 @@ export default function AnnouncementSheet(props) {
 }
 
 function AnnouncementSheetBody(props) {
-  const insets = useSafeAreaInsets();
+  const padding = useSheetPadding();
   const scrollStyle = useSheetScrollStyle();
   const p = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -74,7 +73,7 @@ function AnnouncementSheetBody(props) {
       indicatorStyle={styles.handle}
       containerStyle={styles.container}
     >
-      <ScrollView style={scrollStyle} contentContainerStyle={{ paddingBottom: 8 }}>
+      <ScrollView style={scrollStyle} contentContainerStyle={padding.content}>
         <View style={styles.content}>
           <View style={styles.topRow}>
             <Pill
@@ -133,7 +132,7 @@ function AnnouncementSheetBody(props) {
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[styles.footer, padding.footer]}>
         <TouchableOpacity
           style={styles.button}
           accessibilityRole="button"
