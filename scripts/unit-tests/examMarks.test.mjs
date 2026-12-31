@@ -48,8 +48,8 @@ test("each course says what to do next", () => {
 
 test("an exam is summed up over the teacher's courses", () => {
   const two = (a, b, entry) => examSummary(exam("x", "", 0, 10, entry, { courses: [{ id: "a", marked_count: a }, { id: "b", marked_count: b }] }));
-  assert.deepEqual(two(0, 0), { courses: 2, students: 10, marked: 0, total: 20, status: "todo", action: "Enter marks" });
-  assert.deepEqual([two(10, 0).marked, two(10, 0).action], [10, "Continue marking"]);
+  assert.deepEqual(two(0, 0), { courses: 2, students: 10, marked: 0, total: 20, status: "todo", action: "Evaluate students" });
+  assert.deepEqual([two(10, 0).marked, two(10, 0).status], [10, "started"]);
   assert.equal(two(10, 10).action, "Edit marks");
   assert.equal(two(10, 0, { can_enter: false, reason: "published" }).action, "View marks");
   assert.equal(two(10, 0, { can_enter: false, reason: "school" }).action, null);

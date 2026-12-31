@@ -9,8 +9,8 @@ export const ExamScreenSkeleton = () => {
     <View style={{ gap: 16 }} accessibilityLabel="Loading your exams">
       <Skeleton colorMode={mode} width="100%" height={48} radius={14} />
       <Skeleton colorMode={mode} width={150} height={20} />
-      {[0, 1].map((i) => (
-        <Skeleton key={i} colorMode={mode} width="100%" height={360} radius={24} />
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} colorMode={mode} width="100%" height={270} radius={24} />
       ))}
     </View>
   );
