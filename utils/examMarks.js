@@ -74,6 +74,39 @@ export function closedNote(exam) {
   );
 }
 
+/**
+ * An exam in short, over all the teacher's courses in it: { courses, students,
+ * marked, total, status, action }. `total` is one mark per student per
+ * course. `status` and `action` as in courseMarks, for the exam as a whole.
+ */
+export function examSummary(exam) {
+  const each = list(exam?.courses).map((course) => courseMarks(exam, course));
+  const marked = each.reduce((sum, course) => sum + course.marked, 0);
+  const total = each.reduce((sum, course) => sum + course.total, 0);
+  const all = { courses: each.length, students: Number(exam?.candidates_count) || 0, marked, total };
+  if (each.some((course) => ["todo", "started"].includes(course.status))) {
+    return marked ? { ...all, status: "started", action: "Continue marking" } : { ...all, status: "todo", action: "Enter marks" };
+  }
+  if (each.some((course) => course.status === "done")) return { ...all, status: "done", action: "Edit marks" };
+  return { ...all, status: "closed", action: each.some((course) => course.action) ? "View marks" : null };
+}
+
+/**
+ * The teacher's paper to show first: { paper, next }. The next one to be
+ * written, else the last one written (`next` false), else null.
+ * `now`: "YYYY-MM-DD HH:mm".
+ */
+export function examPaper(exam, now) {
+  const at = (paper) => `${paper.date} ${paper.end_time ?? "23:59"}`;
+  const papers = list(exam?.courses)
+    .map((course) => course.paper)
+    .filter((paper) => paper?.date)
+    .sort((a, b) => `${a.date} ${a.start_time ?? ""}`.localeCompare(`${b.date} ${b.start_time ?? ""}`));
+  if (!papers.length) return null;
+  const next = papers.find((paper) => at(paper) >= now);
+  return { paper: next ?? papers[papers.length - 1], next: !!next };
+}
+
 const coursesLeft = (exam) => list(exam.courses).filter((course) => ["todo", "started"].includes(courseMarks(exam, course).status)).length;
 
 /**

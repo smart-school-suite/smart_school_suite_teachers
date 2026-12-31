@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closedNote, courseMarks, evaluate, examRows, examSections, examsIn, marksSummary, readMark, rowsToSave, searchCandidates, sheetSummary } from "./examMarks.mjs";
+import { closedNote, courseMarks, evaluate, examPaper, examRows, examSections, examSummary, examsIn, marksSummary, readMark, rowsToSave, searchCandidates, sheetSummary } from "./examMarks.mjs";
 
 const open = { can_enter: true, reason: null };
 const exam = (id, start, marked, total = 10, entry = open, more = {}) => ({
@@ -44,6 +44,26 @@ test("each course says what to do next", () => {
   assert.deepEqual(next(exam("x", "", 9, 10, { can_enter: false, reason: "school" })), ["closed", null]);
   assert.equal(closedNote(exam("x", "", 0)), null);
   assert.equal(closedNote({ mark_entry: null }), "Your school enters resit marks");
+});
+
+test("an exam is summed up over the teacher's courses", () => {
+  const two = (a, b, entry) => examSummary(exam("x", "", 0, 10, entry, { courses: [{ id: "a", marked_count: a }, { id: "b", marked_count: b }] }));
+  assert.deepEqual(two(0, 0), { courses: 2, students: 10, marked: 0, total: 20, status: "todo", action: "Enter marks" });
+  assert.deepEqual([two(10, 0).marked, two(10, 0).action], [10, "Continue marking"]);
+  assert.equal(two(10, 10).action, "Edit marks");
+  assert.equal(two(10, 0, { can_enter: false, reason: "published" }).action, "View marks");
+  assert.equal(two(10, 0, { can_enter: false, reason: "school" }).action, null);
+  assert.equal(examSummary({}).courses, 0);
+});
+
+test("the next paper is shown, then the last one", () => {
+  const one = { date: "2026-12-23", start_time: "08:00", end_time: "10:00" };
+  const two = { date: "2026-12-24", start_time: "13:00", end_time: "15:00" };
+  const e = { courses: [{ paper: two }, { paper: null }, { paper: one }] };
+  assert.deepEqual(examPaper(e, "2026-12-23 09:00"), { paper: one, next: true });
+  assert.deepEqual(examPaper(e, "2026-12-23 10:01"), { paper: two, next: true });
+  assert.deepEqual(examPaper(e, "2026-12-25 00:00"), { paper: two, next: false });
+  assert.equal(examPaper({}, "2026-12-25 00:00"), null);
 });
 
 test("exams are narrowed by school, class and semester", () => {

@@ -152,6 +152,6 @@ const makeStyles = (c) =>
     title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.textPrimary },
     context: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 21, color: c.primaryText },
     subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
-    group: { gap: 12, marginTop: 4 },
+    group: { gap: 16, marginTop: 4 },
     resultCount: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary, marginBottom: -4 },
   });
