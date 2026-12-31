@@ -1,12 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { BookLine } from "../../assets/icons/BookLine";
-import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { Option } from "../../assets/icons/Option";
-import { useNow } from "../../hooks/useNow";
 import { softTone } from "../../theme/palette";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
-import { examDisplayName, examKind, examPeriod, paperLine } from "../../utils/examData";
+import { examDisplayName, examKind, examPeriod } from "../../utils/examData";
 import { closedNote, examSummary } from "../../utils/examMarks";
 import { classLabel } from "../../utils/teaching";
 import { examStatus } from "../card/Exam";
@@ -24,14 +22,12 @@ import MarkProgress from "./MarkProgress";
 export default function ExamOverviewCard({ exam, showBranch = true }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const now = useNow(60000);
   const name = examDisplayName(exam.exam_name);
   const kind = examKind(exam.exam_name, exam.exam_kind);
   const rawStatus = examStatus(exam.start_date, exam.end_date);
   const status = rawStatus ? { ...rawStatus, ...softTone(rawStatus.color, rawStatus.backgroundColor, c) } : null;
   const { courses, students, marked, total, status: marks, action } = examSummary(exam);
   const numbers = `${courses} ${courses === 1 ? "course" : "courses"} you teach · ${students} ${students === 1 ? "student" : "students"}`;
-  const paper = paperLine(exam, now);
   const note = closedNote(exam) ?? (total ? null : "No students registered yet");
 
   return (
@@ -61,7 +57,6 @@ export default function ExamOverviewCard({ exam, showBranch = true }) {
         <ClassLine classes={[exam]} />
         {showBranch ? <BranchLine branch={exam.school_branch} /> : null}
         <MetaLine Icon={BookLine} label="In this exam" value={numbers} />
-        {paper?.next ? <MetaLine Icon={CalendarLine} label="Your next paper" value={`Next paper: ${paper.text}`} /> : null}
       </View>
 
       <View style={styles.marks}>
