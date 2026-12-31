@@ -41,12 +41,6 @@ export function ExamCard(props) {
   const baseKind = examKind(props.exam_name, props.exam_kind);
   const kind = { ...baseKind, ...tagTone(baseKind, p) };
   const name = examDisplayName(props.exam_name);
-  const payload = {
-    examId: props.exam_id,
-    examName: name,
-    timetableReady: props.timetable_created !== false,
-    resit: baseKind.id === "resit",
-  };
   // Tapping the card (or its arrow) opens the exam details drawer.
   const { onPress, ...exam } = props;
   const open = () => (onPress ? onPress() : SheetManager.show("exam-sheet", { payload: { exam, scheme: p.scheme } }));
@@ -75,7 +69,7 @@ export function ExamCard(props) {
           accessibilityRole="button"
           accessibilityLabel="Exam options"
           style={({ pressed }) => [examStyles.optionBtn, pressed && { backgroundColor: p.pressed }]}
-          onPress={() => SheetManager.show("exam-action-sheet", { payload: { ...payload, exam, scheme: p.scheme } })}
+          onPress={() => SheetManager.show("exam-action-sheet", { payload: { exam, scheme: p.scheme } })}
         >
           <Option width={22} height={22} color={p.textSecondary} />
         </Pressable>

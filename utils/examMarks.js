@@ -85,7 +85,7 @@ export function examSummary(exam) {
   const total = each.reduce((sum, course) => sum + course.total, 0);
   const all = { courses: each.length, students: Number(exam?.candidates_count) || 0, marked, total };
   if (each.some((course) => ["todo", "started"].includes(course.status))) {
-    return marked ? { ...all, status: "started", action: "Continue marking" } : { ...all, status: "todo", action: "Enter marks" };
+    return { ...all, status: marked ? "started" : "todo", action: "Evaluate students" };
   }
   if (each.some((course) => course.status === "done")) return { ...all, status: "done", action: "Edit marks" };
   return { ...all, status: "closed", action: each.some((course) => course.action) ? "View marks" : null };

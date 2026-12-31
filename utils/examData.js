@@ -1,7 +1,9 @@
 // Turns the exams response into what the Exams screen
 // shows. Every function tolerates missing or partial data.
 import { semesterLabel } from "./courseData";
-import { fromDateKey } from "./schedule";
+import { examPaper } from "./examMarks";
+import { dayKey, localDate } from "./examTimetable";
+import { formatClock, fromDateKey } from "./schedule";
 import { TAG_COLORS } from "./tagColors";
 
 /** The seeded exam type names misspell "Continuous Assessment"; show it correctly. */
@@ -60,6 +62,20 @@ export function examDays(start, end) {
   if (!a || !b || b < a) return null;
   const days = Math.round((b - a) / 86400000) + 1;
   return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
+/**
+ * The teacher's paper in an exam to show at `now` (a Date), in words:
+ * { text: "Thu 24 Dec · 1:00 PM · Hall A", next }, or null. `next` is false
+ * when all their papers have been written.
+ */
+export function paperLine(exam, now) {
+  const clock = [now.getHours(), now.getMinutes()].map((n) => String(n).padStart(2, "0")).join(":");
+  const found = examPaper(exam, `${dayKey(now)} ${clock}`);
+  const at = found ? localDate(found.paper.date, found.paper.start_time ?? undefined) : null;
+  if (!at) return null;
+  const day = at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return { next: found.next, text: [day, found.paper.start_time ? formatClock(at) : null, found.paper.halls?.[0]].filter(Boolean).join(" · ") };
 }
 
 const fold = (text) =>

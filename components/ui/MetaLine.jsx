@@ -4,8 +4,8 @@ import { SchoolLine } from "../../assets/icons/SchoolLine";
 import { useColors } from "../../theme/ThemeScope";
 import { branchLabel, classesLine } from "../../utils/teaching";
 
-// Long names wrap once, so a branch's abbreviation or a class's level still shows.
-function MetaLine({ Icon, label, value, color }) {
+/** A line of plain information beside its icon. Long names wrap once, so a branch's abbreviation or a class's level still shows. */
+export function MetaLine({ Icon, label, value, color }) {
   const c = useColors();
   if (!value) return null;
   const tint = color ?? c.textSecondary;
