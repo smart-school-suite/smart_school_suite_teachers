@@ -11,6 +11,7 @@ import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import SearchField from "../../components/ui/SearchField";
 import { useTeacherExams } from "../../hooks/api/exam/useTeacherExams";
 import { useNow } from "../../hooks/useNow";
+import { useRefreshOnFocus } from "../../hooks/useRefreshOnFocus";
 import { useSchoolScope } from "../../hooks/useSchoolScope";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
@@ -34,7 +35,16 @@ function ExamContent() {
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
   const user = useSelector((state) => state.auth.user);
-  const { data, isLoading, isError, error, refetch, isRefetching } = useTeacherExams(user?.id);
+  const { data, isLoading, isError, error, refetch } = useTeacherExams(user?.id);
+  // What the school allows can change at any time (marks opened, a timetable out).
+  useRefreshOnFocus(refetch);
+  // The spinner is for a pull; other refreshes are quiet.
+  const [pulled, setPulled] = useState(false);
+  const pull = async () => {
+    setPulled(true);
+    await refetch();
+    setPulled(false);
+  };
   const groups = useMemo(() => toExamGroups(data?.data), [data]);
   const rows = useMemo(() => examRows(groups), [groups]);
   const [schoolId, setSchoolId] = useSchoolScope(user?.id);
@@ -81,8 +91,8 @@ function ExamContent() {
         keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl
-            refreshing={isRefetching && !isLoading}
-            onRefresh={refetch}
+            refreshing={pulled}
+            onRefresh={pull}
             tintColor={c.primary}
             colors={[c.primary]}
             progressBackgroundColor={c.card}
