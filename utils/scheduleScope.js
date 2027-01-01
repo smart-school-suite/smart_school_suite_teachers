@@ -35,6 +35,7 @@ export const toRows = (data) =>
       end: day(c.end_date),
       status: c.status ?? null,
       published: c.timetable_published === true,
+      teaches: Number(c.courses_count) > 0,
     }));
 
 const fits = (row, { schoolId, classId, semesterKey }) =>
@@ -116,6 +117,37 @@ export function scheduleIn(data, rows, scope) {
     end: [...ends, ...dates].sort().at(-1) ?? null,
     published: shown.some((row) => row.published),
   };
+}
+
+const CLOSED = {
+  deactivated: "This school has deactivated your account. Contact its administration.",
+  not_activated: "Your account is not activated at this school. Contact its administration.",
+};
+
+/**
+ * What a (settled) scope can't show yet, so an absent lesson has a reason:
+ * the schools where the teacher's account is closed (while every school is
+ * shown), then the running classes they teach whose timetable is not
+ * published: [{ id, title, detail, branch }].
+ */
+export function missingIn(data, rows, scope) {
+  const schools = scope.schoolId || scope.classId ? [] : list(data?.closed_schools).filter((s) => s?.school_branch?.id);
+  return [
+    ...schools.map((s) => ({
+      id: s.school_branch.id,
+      title: null,
+      detail: CLOSED[s.reason] ?? CLOSED.not_activated,
+      branch: s.school_branch,
+    })),
+    ...rowsIn(rows, scope)
+      .filter((row) => row.status === "ongoing" && row.teaches && !row.published)
+      .map((row) => ({
+        id: row.id,
+        title: [row.specialty, row.level].filter(Boolean).join(", "),
+        detail: "The school hasn't published this timetable yet.",
+        branch: row.branch,
+      })),
+  ];
 }
 
 /**
