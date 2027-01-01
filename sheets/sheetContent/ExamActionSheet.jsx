@@ -1,5 +1,6 @@
 import { CalendarLine } from "@/assets/icons/CalendarLine";
 import { useRouter } from "expo-router";
+import Award from "lucide-react-native/icons/award";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSheetPadding, useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
@@ -68,6 +69,12 @@ function ExamActionSheetBody(props) {
           : "Dates, times and halls of your papers",
       disabled: !timetableReady,
       onPress: () => router.push(timetablePath(exam.exam_id, resit, exam.school_branch?.id)),
+    },
+    {
+      label: "View grade scale",
+      Icon: Award,
+      note: "What each mark is worth",
+      onPress: () => SheetManager.show("exam-grades-sheet", { payload: { exam } }),
     },
     {
       label: "View exam details",
