@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addToList, cacheIncoming, cacheRead, markListRead, NOTIFICATIONS_KEY, queriesToRefresh, UNREAD_COUNT_KEY } from "./notificationCache.mjs";
+import { addToList, cacheIncoming, cacheRead, markListRead, NOTIFICATIONS_KEY, queriesToRefresh, UNREAD_COUNT_KEY, unreadAmong } from "./notificationCache.mjs";
 
 const body = (unread, read = []) => ({ status: "success", data: { unread: unread.map((id) => ({ id })), read: read.map((id) => ({ id, read_at: "x" })) } });
 const ids = (rows) => rows.map((r) => r.id);
@@ -33,6 +33,11 @@ test("reading some or all", () => {
   assert.deepEqual([ids(some.data.unread), ids(some.data.read)], [["1"], ["2", "0"]]);
   assert.ok(some.data.read[0].read_at);
   assert.deepEqual(ids(markListRead(some).data.unread), []);
+});
+
+test("only unread ones are left to mark", () => {
+  assert.deepEqual(unreadAmong(body(["1", "2"], ["0"]), ["0", "2", "gone"]), ["2"]);
+  assert.deepEqual(unreadAmong(undefined, ["1"]), []);
 });
 
 test("the count follows the list", () => {

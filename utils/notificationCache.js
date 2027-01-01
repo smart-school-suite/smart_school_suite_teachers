@@ -44,6 +44,12 @@ export function markListRead(body, ids = null, now = new Date()) {
   };
 }
 
+/** Which of these ids the list has as unread. */
+export const unreadAmong = (body, ids) => {
+  const wanted = new Set(ids.map(String));
+  return rows(body?.data?.unread).map((row) => String(row?.id)).filter((id) => wanted.has(id));
+};
+
 /** A new notification arrived: on the list and in the count at once. */
 export function cacheIncoming(queryClient, notification) {
   if (!notification?.id) return;
