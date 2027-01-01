@@ -1,8 +1,8 @@
 import { useRouter } from "expo-router";
 import { Skeleton } from "moti/skeleton";
-import { memo, useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
+import { memo, useEffect, useMemo, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Announcement } from "../../assets/icons/Announcement";
 import { Back } from "../../assets/icons/Back";
@@ -16,6 +16,8 @@ import SegmentedControl from "../../components/ui/SegmentedControl";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { useGetAllNotifications } from "../../hooks/api/notification/useGetAllNotification";
 import { useMarkNotificationsRead } from "../../hooks/api/notification/useMarkNotificationsRead";
+import { useSeenNotifications } from "../../hooks/api/notification/useSeenNotifications";
+import { MOTION } from "../../constants/motion";
 import { actionLabel, CATEGORY_LABELS, groupByDay, parseBold, toNotificationList } from "../../utils/notifications";
 import { colorPrimitives as cp } from "../../constants/theme";
 import { softTone } from "../../theme/palette";
@@ -60,7 +62,7 @@ function RichText({ text, style, boldStyle, numberOfLines }) {
 
 // A flat row: no card or fill. Unread ones say so with a dot and a bolder
 // title, and rows are split by hairlines that start where the text does.
-const NotificationRow = memo(function NotificationRow({ item, now, index, last, onRead }) {
+const NotificationRow = memo(function NotificationRow({ item, now, last, onRead }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const palette = useColors();
@@ -79,7 +81,7 @@ const NotificationRow = memo(function NotificationRow({ item, now, index, last, 
   const pressable = Boolean(item.route) || long || !item.read;
 
   return (
-    <Animated.View entering={FadeInDown.duration(260).delay(Math.min(index, 8) * 35)} layout={LinearTransition}>
+    <Animated.View entering={FadeIn.duration(MOTION)} layout={LinearTransition.duration(MOTION)}>
       <Pressable
         onPress={press}
         disabled={!pressable}
@@ -157,16 +159,31 @@ function NotificationContent() {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
-  const { data, isLoading, isError, error, refetch, isRefetching } = useGetAllNotifications();
+  const { data, isLoading, isError, error, refetch } = useGetAllNotifications();
   const markRead = useMarkNotificationsRead();
+  const seenProps = useSeenNotifications();
   const [filter, setFilter] = useState("all");
+  // Only for a pull: the list is also asked for again after marking some read.
+  const [pulled, setPulled] = useState(false);
+  const refresh = async () => {
+    setPulled(true);
+    await refetch();
+    setPulled(false);
+  };
   const now = new Date();
 
   const all = useMemo(() => toNotificationList(data?.data), [data]);
   const unreadCount = all.filter((n) => !n.read).length;
-  const visible = filter === "unread" ? all.filter((n) => !n.read) : all;
+  // Ones that were unread while the screen is open stay under "Unread" until
+  // it closes, so the list doesn't shrink under the teacher's finger.
+  const [wasUnread, setWasUnread] = useState(() => new Set());
+  useEffect(() => {
+    const fresh = all.filter((n) => !n.read && !wasUnread.has(n.id));
+    if (fresh.length) setWasUnread((prev) => new Set([...prev, ...fresh.map((n) => n.id)]));
+  }, [all, wasUnread]);
+  const visible = filter === "unread" ? all.filter((n) => !n.read || wasUnread.has(n.id)) : all;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const groups = useMemo(() => groupByDay(visible, now), [visible]);
+  const sections = useMemo(() => groupByDay(visible, now).map((g) => ({ title: g.title, data: g.items })), [visible]);
 
   let body;
   if (isLoading) body = <LoadingList />;
@@ -186,19 +203,10 @@ function NotificationContent() {
           message="Timetable changes, exams and school news will show up here."
         />
       );
-  else
-    body = groups.map((group) => (
-      <View key={group.title} style={styles.group}>
-        <Text style={styles.groupTitle} accessibilityRole="header">
-          {group.title}
-        </Text>
-        <View>
-          {group.items.map((item, i) => (
-            <NotificationRow key={item.id} item={item} now={now} index={i} last={i === group.items.length - 1} onRead={markRead.mutate} />
-          ))}
-        </View>
-      </View>
-    ));
+
+  const refreshControl = (
+    <RefreshControl refreshing={pulled} onRefresh={refresh} tintColor={c.primary} colors={[c.primary]} progressBackgroundColor={c.card} />
+  );
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -247,21 +255,31 @@ function NotificationContent() {
 
       </View>
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching && !isLoading}
-            onRefresh={refetch}
-            tintColor={c.primary}
-            colors={[c.primary]}
-            progressBackgroundColor={c.card}
-          />
-        }
-      >
-        {body}
-      </ScrollView>
+      {body ? (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.message} refreshControl={refreshControl}>
+          {body}
+        </ScrollView>
+      ) : (
+        <SectionList
+          key={filter}
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.list}
+          sections={sections}
+          keyExtractor={(item) => item.id}
+          stickySectionHeadersEnabled={false}
+          refreshControl={refreshControl}
+          {...seenProps}
+          renderSectionHeader={({ section }) => (
+            <Text style={styles.groupTitle} accessibilityRole="header">
+              {section.title}
+            </Text>
+          )}
+          renderSectionFooter={() => <View style={styles.groupGap} />}
+          renderItem={({ item, index, section }) => (
+            <NotificationRow item={item} now={now} last={index === section.data.length - 1} onRead={markRead.mutate} />
+          )}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -291,8 +309,9 @@ const makeStyles = (c) =>
     },
     markAll: { position: "absolute", right: 0, zIndex: 1, paddingVertical: 6 },
     markAllText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.scheme === "dark" ? c.primaryText : c.primary },
-    list: { paddingTop: 16, paddingBottom: 40, gap: 20, flexGrow: 1 },
-    group: { gap: 0 },
+    message: { paddingTop: 16, paddingBottom: 40, gap: 20, flexGrow: 1 },
+    list: { paddingTop: 16, paddingBottom: 20 },
+    groupGap: { height: 20 },
     groupTitle: {
       paddingHorizontal: 20,
       paddingBottom: 2,
