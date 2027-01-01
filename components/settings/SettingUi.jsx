@@ -7,9 +7,10 @@ import { useStatusBarFor } from "../../theme/useStatusBarFor";
 /**
  * The frame the settings screens share: a back button and centred title,
  * the scrolling content, and an optional footer pinned under it (the
- * screen's main action).
+ * screen's main action). `action` ({ label, onPress, accessibilityLabel })
+ * is a text button on the right of the title.
  */
-export function SettingScreen({ title, onBack, footer, refreshControl, children }) {
+export function SettingScreen({ title, onBack, footer, action, scrollRef, refreshControl, children }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
@@ -22,8 +23,20 @@ export function SettingScreen({ title, onBack, footer, refreshControl, children 
         <Text style={styles.heading} accessibilityRole="header" numberOfLines={1}>
           {title}
         </Text>
+        {action ? (
+          <Pressable
+            onPress={action.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={action.accessibilityLabel ?? action.label}
+            hitSlop={12}
+            style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={styles.actionText}>{action.label}</Text>
+          </Pressable>
+        ) : null}
       </View>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -38,20 +51,21 @@ export function SettingScreen({ title, onBack, footer, refreshControl, children 
 }
 
 /** A full-width button: "solid" (the main action) or "outline". */
-export function SettingButton({ label, onPress, variant = "solid", busy = false }) {
+export function SettingButton({ label, onPress, variant = "solid", busy = false, disabled = false }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const outline = variant === "outline";
   return (
     <Pressable
       onPress={onPress}
-      disabled={busy}
+      disabled={busy || disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: busy, busy }}
+      accessibilityState={{ disabled: busy || disabled, busy }}
       style={({ pressed }) => [
         styles.button,
         outline && styles.outline,
+        disabled && !busy && { opacity: 0.5 },
         pressed && !busy && { backgroundColor: outline ? c.pressed : c.primaryPressed },
       ]}
     >
@@ -96,6 +110,8 @@ const makeStyles = (c) =>
     screen: { flex: 1, backgroundColor: c.background },
     header: { minHeight: 44, justifyContent: "center", marginHorizontal: 20, marginTop: 6 },
     back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
+    action: { position: "absolute", right: 0, zIndex: 1, paddingVertical: 6, paddingHorizontal: 4 },
+    actionText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.scheme === "dark" ? c.primaryText : c.primary },
     heading: {
       fontFamily: "Poppins_700Bold",
       fontSize: 20,

@@ -39,3 +39,9 @@ export const getAccountActivation = async () => {
   const response = await axiosInstance.get("auth/teacher/subscription");
   return response.data?.data ?? null;
 };
+
+/** PATCH auth/teacher/profile: the teacher changes their own username, phone or address (only the fields given). */
+export const updateMyProfile = async (changes) => {
+  const response = await axiosInstance.patch("auth/teacher/profile", changes);
+  return response.data;
+};

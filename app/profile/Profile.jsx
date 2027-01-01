@@ -1,19 +1,19 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton } from "moti/skeleton";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 import InfoSection, { ProfileSectionTitle } from "../../components/profile/InfoSection";
 import ProfilePhoto from "../../components/profile/ProfilePhoto";
 import SchoolCard from "../../components/profile/SchoolCard";
-import { SettingScreen } from "../../components/settings/SettingUi";
+import { Notice, SettingScreen } from "../../components/settings/SettingUi";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { useAuth } from "../../context/authContext";
 import { useTeacherSchools } from "../../hooks/api/profile/useTeacherSchools";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { getDisplayName, toPersonalSections } from "../../utils/teacher";
 
-/** The teacher's account: their photo, their own details, and what each school lets them teach. */
+/** The teacher's account: their photo, their own details (some of which they can edit), and what each school lets them teach. */
 export default function ProfileScreen() {
   return (
     <ThemeScope>
@@ -36,6 +36,18 @@ function ProfileContent() {
     setPulled(false);
   };
 
+  const { updated } = useLocalSearchParams();
+  const scrollRef = useRef(null);
+  const edit = (field) => router.push(field ? { pathname: "/profile/EditProfile", params: { field } } : "/profile/EditProfile");
+
+  // Back from Edit profile after saving: say so for a few seconds.
+  useEffect(() => {
+    if (!updated) return undefined;
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    const timer = setTimeout(() => router.setParams({ updated: undefined }), 4000);
+    return () => clearTimeout(timer);
+  }, [updated, router]);
+
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/Home");
@@ -45,10 +57,18 @@ function ProfileContent() {
     <SettingScreen
       title="My account"
       onBack={goBack}
+      action={{ label: "Edit", accessibilityLabel: "Edit profile", onPress: () => edit() }}
+      scrollRef={scrollRef}
       refreshControl={
         <RefreshControl refreshing={pulled} onRefresh={refresh} tintColor={c.primary} colors={[c.primary]} progressBackgroundColor={c.card} />
       }
     >
+      {updated ? (
+        <Notice tone="success" title="Profile updated">
+          Your changes are saved.
+        </Notice>
+      ) : null}
+
       <View style={styles.hero}>
         <ProfilePhoto size={112} />
         <Text style={styles.name}>{getDisplayName(user) || "Teacher"}</Text>
@@ -56,7 +76,7 @@ function ProfileContent() {
       </View>
 
       {toPersonalSections(user).map((section) => (
-        <InfoSection key={section.title} title={section.title} rows={section.rows} />
+        <InfoSection key={section.title} title={section.title} rows={section.rows} onEdit={edit} />
       ))}
 
       {schools ? (

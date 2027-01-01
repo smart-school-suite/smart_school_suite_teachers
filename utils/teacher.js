@@ -19,13 +19,18 @@ export const usernameHandle = (username) => {
   return u ? `@${u}` : "";
 };
 
+/** "Female" from the gender the school recorded; "" without one. */
+export const genderLabel = (user) => {
+  const gender = text(user?.gender?.name);
+  return gender.charAt(0).toUpperCase() + gender.slice(1);
+};
+
 /**
  * The teacher's own details for My account: [{ title, rows: [{ key, label, value }] }].
  * `value` is null when nothing is recorded, so the screen can say so.
  */
 export function toPersonalSections(user) {
   const row = (key, label, value) => ({ key, label, value: text(value) || null });
-  const gender = text(user?.gender?.name);
   return [
     {
       title: "Personal",
@@ -33,7 +38,7 @@ export function toPersonalSections(user) {
         row("username", "Username", user?.username),
         row("first_name", "First name", user?.first_name),
         row("last_name", "Last name", user?.last_name),
-        row("gender", "Gender", gender.charAt(0).toUpperCase() + gender.slice(1)),
+        row("gender", "Gender", genderLabel(user)),
       ],
     },
     {
