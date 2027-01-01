@@ -22,7 +22,7 @@ import { useSchoolBranches } from "../../hooks/api/profile/useSchoolBranches";
 import { useThemePreference } from "../../hooks/useThemePreference";
 import { darkModeLabel } from "../../sheets/sheetContent/DarkModeSheet";
 import { branchOptions } from "../../utils/schoolBranches";
-import { getDisplayName, getTeachingLine, usernameHandle } from "../../utils/teacher";
+import { getDisplayName, usernameHandle } from "../../utils/teacher";
 
 const APP_VERSION = Constants.expoConfig?.version ?? null;
 
@@ -154,7 +154,6 @@ function SettingContent() {
   const router = useRouter();
   const user = useSelector((state) => state.auth.user);
   const name = getDisplayName(user);
-  const teaching = getTeachingLine(user);
   const handle = usernameHandle(user?.username);
   const themeChoice = useThemePreference();
   const { data: branches } = useSchoolBranches(user?.id);
@@ -177,7 +176,12 @@ function SettingContent() {
           </Text>
         </View>
 
-        <View style={[styles.card, styles.profile]}>
+        <Pressable
+          onPress={() => router.push("/profile/Profile")}
+          accessibilityRole="button"
+          accessibilityLabel="Open your account"
+          style={({ pressed }) => [styles.card, styles.profile, pressed && styles.rowPressed]}
+        >
           <Avatar
             sources={getAvatarSources(user)}
             initials={getInitials(user?.first_name, user?.last_name, user?.name)}
@@ -193,13 +197,9 @@ function SettingContent() {
                 {handle}
               </Text>
             ) : null}
-            {teaching ? (
-              <Text style={styles.hint} numberOfLines={1}>
-                {teaching}
-              </Text>
-            ) : null}
           </View>
-        </View>
+          <Forward width={16} height={16} color={c.textSecondary} />
+        </Pressable>
 
         <AccountActivationCard teacherId={user?.id} />
 

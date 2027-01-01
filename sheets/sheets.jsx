@@ -18,6 +18,8 @@ import MarkDetailsSheet from "./sheetContent/MarkDetailsSheet";
 import MaterialFormSheet from "./sheetContent/MaterialFormSheet";
 import MaterialSheet from "./sheetContent/MaterialSheet";
 import PreviewTimesSheet from "./sheetContent/PreviewTimesSheet";
+import ProfilePhotoSheet from "./sheetContent/ProfilePhotoSheet";
+import SchoolRecordSheet from "./sheetContent/SchoolRecordSheet";
 import SemesterSheet from "./sheetContent/SemesterSheet";
 
 registerSheet("branch-sheet", BranchSheet);
@@ -39,4 +41,6 @@ registerSheet("filter-sheet", FilterSheet);
 registerSheet("mark-details-sheet", MarkDetailsSheet);
 registerSheet("material-sheet", MaterialSheet);
 registerSheet("material-form-sheet", MaterialFormSheet);
+registerSheet("profile-photo-sheet", ProfilePhotoSheet);
+registerSheet("school-record-sheet", SchoolRecordSheet);
 registerSheet("semester-sheet", SemesterSheet);

@@ -29,6 +29,7 @@ const AppContent = () => {
         <Stack.Protected guard={isAuthenticated} redirectTo="/Login">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="setting" />
+          <Stack.Screen name="profile" />
           <Stack.Screen name="notification" />
           <Stack.Screen name="event/[eventId]" />
           <Stack.Screen name="preferred-times/[schoolSemesterId]" options={SCREEN_MOTION} />
