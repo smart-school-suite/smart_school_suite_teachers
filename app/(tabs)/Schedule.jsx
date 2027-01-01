@@ -7,6 +7,7 @@ import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } 
 import { SafeAreaView } from "react-native-safe-area-context";
 import DateWheel from "../../components/schedule/DateWheel";
 import { FreeRow, LectureRow } from "../../components/schedule/LectureRow";
+import MissingLessons from "../../components/schedule/MissingLessons";
 import FilterButton from "../../components/ui/FilterButton";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { useSelector } from "react-redux";
@@ -80,7 +81,7 @@ function ScheduleContent() {
   const user = useSelector((state) => state.auth.user);
   const [schoolId, setSchoolId] = useSchoolScope(user?.id);
   const [filters, setFilters] = useState({ classId: null, semesterKey: null });
-  const { allRows, scope, rows, semester, agenda, published, isLoading, isError, error, refetch, isRefetching } =
+  const { allRows, scope, rows, semester, agenda, published, missing, isLoading, isError, error, refetch, isRefetching } =
     useTeacherTimetable(user?.id, { ...filters, schoolId });
 
   if (semester) {
@@ -98,6 +99,7 @@ function ScheduleContent() {
         scope={scope}
         onScope={change}
         published={published}
+        missing={missing}
         refreshing={isRefetching}
         onRefresh={refetch}
       />
@@ -113,18 +115,22 @@ function ScheduleContent() {
         ) : isError ? (
           <QueryError error={error} onRetry={refetch} />
         ) : (
-          <EmptyState
-            mascot="sad"
-            title="No timetable yet"
-            message="Your lectures will show here once your school gives you classes to teach."
-          />
+          <>
+            <MissingLessons items={missing} />
+            <EmptyState
+              mascot="sad"
+              title="No timetable yet"
+              message="Your lectures will show here once your school gives you classes to teach."
+              action={{ label: isRefetching ? "Checking…" : "Check again", onPress: refetch }}
+            />
+          </>
         )}
       </View>
     </SafeAreaView>
   );
 }
 
-function ScheduleView({ duties, semester, allRows, rows, scope, onScope, published, refreshing, onRefresh }) {
+function ScheduleView({ duties, semester, allRows, rows, scope, onScope, published, missing, refreshing, onRefresh }) {
   const styles = useThemedStyles(makeStyles);
   const palette = useColors();
   const router = useRouter();
@@ -283,6 +289,7 @@ function ScheduleView({ duties, semester, allRows, rows, scope, onScope, publish
         scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.primary} />}
       >
+        <MissingLessons items={missing} style={styles.missing} />
         {agenda.length ? (
           <View style={styles.agenda} key={dayKey}>
             {agenda.map((item) =>
@@ -346,4 +353,5 @@ const makeStyles = (c) => StyleSheet.create({
   },
   todayText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.scheme === "dark" ? c.primaryText : c.primary },
   agenda: { gap: 12 },
+  missing: { marginBottom: 12 },
 });

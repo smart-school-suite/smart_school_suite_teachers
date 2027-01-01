@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classChoices, EVERYTHING, filterCount, oneSemester, rowsIn, scheduleIn, schoolChoices, searchGroups, semesterChoices, semesterOn, settle, toRows } from "./scheduleScope.mjs";
+import { classChoices, EVERYTHING, filterCount, missingIn, oneSemester, rowsIn, scheduleIn, schoolChoices, searchGroups, semesterChoices, semesterOn, settle, toRows } from "./scheduleScope.mjs";
 
 const A = { id: "a", name: "School A", abbreviation: "A" };
 const B = { id: "b", name: "School B", abbreviation: "B" };
@@ -93,4 +93,25 @@ test("filters are counted, and long lists can be searched by name, level or scho
   assert.deepEqual(found("SWE 100"), [["swe"]]);
   assert.deepEqual(found("school b"), [["nur"]]);
   assert.deepEqual([found(" ").length, found("zzz")], [2, []]);
+});
+
+test("what can't be shown yet is named with its reason", () => {
+  const closed = { id: "c", name: "School C", abbreviation: "C" };
+  const extra = (id, specialty, status, courses_count, timetable_published = false) =>
+    row(id, specialty, "26|1", status, "2026-10-05", "2027-01-29", B, { courses_count, timetable_published });
+  const more = {
+    ...data,
+    classes: [...data.classes, extra("7", "lab", "ongoing", 1), extra("8", "mid", "ongoing", 0), extra("9", "phy", "upcoming", 1), extra("10", "rad", "ongoing", 1, true)],
+    closed_schools: [{ school_branch: closed, reason: "not_activated" }],
+  };
+  const all = toRows(more);
+  const missing = (scope) => missingIn(more, all, settle(all, scope));
+  // Not a class without courses of theirs, one still to start, or a published one.
+  assert.deepEqual(missing({}).map((m) => [m.id, m.title]), [["c", null], ["7", "lab, Level 100"]]);
+  assert.match(missing({})[0].detail, /not activated/);
+  assert.deepEqual(missing({ schoolId: "b" }).map((m) => m.id), ["7"]);
+  assert.deepEqual(missing({ schoolId: "a" }), []);
+  // An API that doesn't say yet.
+  assert.deepEqual(missingIn(data, rows, EVERYTHING), []);
+  assert.deepEqual(missingIn(undefined, [], EVERYTHING), []);
 });
