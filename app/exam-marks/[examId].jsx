@@ -205,6 +205,7 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
               typed={typed[item.candidate_id]}
               refused={refused[item.candidate_id]}
               locked={locked}
+              focused={focused === item.candidate_id}
               register={register}
               onType={type}
               onFocus={setFocused}
@@ -221,7 +222,7 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
             )
           }
           contentContainerStyle={styles.list}
-          initialNumToRender={12}
+          initialNumToRender={8}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           onScrollToIndexFailed={({ index, averageItemLength }) => {
@@ -294,7 +295,7 @@ const makeStyles = (c) =>
     back: { width: 36, height: 36, marginLeft: -6, alignItems: "center", justifyContent: "center" },
     state: { height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center" },
     stateText: { fontFamily: "Poppins_600SemiBold", fontSize: 12, lineHeight: 18 },
-    intro: { gap: 14, paddingBottom: 4 },
+    intro: { gap: 16, paddingBottom: 4 },
     title: { fontFamily: "Poppins_700Bold", fontSize: 24, lineHeight: 33, color: c.textPrimary },
     exam: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 21, color: c.textPrimary },
     meta: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.textSecondary },
@@ -303,7 +304,7 @@ const makeStyles = (c) =>
     chip: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
     chipOn: { borderColor: c.primary, backgroundColor: c.primarySoft },
     chipText: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textPrimary },
-    list: { paddingHorizontal: 20, paddingBottom: 24, gap: 10 },
+    list: { paddingHorizontal: 20, paddingBottom: 32, gap: 16 },
     footer: { gap: 10, paddingHorizontal: 20, backgroundColor: c.card },
     track: { height: 3, marginHorizontal: -20, backgroundColor: c.primaryTrack },
     fill: { height: 3, backgroundColor: c.primary },

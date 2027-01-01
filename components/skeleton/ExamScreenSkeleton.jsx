@@ -20,10 +20,10 @@ export const ExamScreenSkeleton = () => {
 export const MarkSheetSkeleton = () => {
   const mode = useColors().scheme;
   return (
-    <View style={{ gap: 12 }} accessibilityLabel="Loading the students">
+    <View style={{ gap: 16 }} accessibilityLabel="Loading the students">
       <Skeleton colorMode={mode} width="100%" height={48} radius={14} />
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <Skeleton key={i} colorMode={mode} width="100%" height={76} radius={20} />
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} colorMode={mode} width="100%" height={178} radius={24} />
       ))}
     </View>
   );
