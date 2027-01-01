@@ -78,7 +78,7 @@ export function queriesToRefresh(notification) {
   if (/exam|resit/.test(hint)) keys.push(["exams"], ["exam-timetable"]);
   else if (hint.includes("timetable")) keys.push(["timetable"]);
   if (/semester|availability|timetable/.test(hint)) keys.push(["semesters"], ["preferred-times"]);
-  if (/specialty|course/.test(hint)) keys.push(["courses"]);
+  if (/specialty|course/.test(hint)) keys.push(["courses"], ["teacher-schools"]);
   if (hint.includes("announcement")) keys.push(["announcements"]);
   if (hint.includes("event")) keys.push(["events"]);
   if (/subscri|renewal/.test(hint)) keys.push(["account-activation"]);

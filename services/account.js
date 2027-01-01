@@ -16,6 +16,12 @@ export const getSchoolBranches = async () => {
   return response.data?.data ?? [];
 };
 
+/** What each of the teacher's schools records about them: specialties, levels, qualifications, status. */
+export const getTeacherSchools = async () => {
+  const response = await axiosInstance.get("auth/teacher/schools");
+  return response.data?.data ?? [];
+};
+
 /** The teacher as they are in another branch; fails when they can't use it. */
 export const getTeacherInBranch = async (branchId) => {
   const response = await axiosInstance.get("auth/teacher/me", {

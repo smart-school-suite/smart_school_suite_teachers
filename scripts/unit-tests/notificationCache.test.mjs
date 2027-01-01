@@ -62,7 +62,7 @@ test("what each type makes stale", () => {
   const keys = (type) => queriesToRefresh({ type }).map((k) => k[0]);
   assert.deepEqual(keys("exam_timetable_published"), ["exams", "exam-timetable", "semesters", "preferred-times"]);
   assert.deepEqual(keys("timetable_updated"), ["timetable", "semesters", "preferred-times"]);
-  assert.deepEqual(keys("specialty_assigned"), ["courses"]);
+  assert.deepEqual(keys("specialty_assigned"), ["courses", "teacher-schools"]);
   assert.deepEqual(keys("school_events"), ["events"]);
   assert.deepEqual(keys("test"), []);
 });
