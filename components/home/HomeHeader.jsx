@@ -22,7 +22,7 @@ function IconButton({ onPress, label, children }) {
   );
 }
 
-/** Signed-in teacher (from /me): avatar or initials and full name, with Notifications and Settings on the right. */
+/** Signed-in teacher (from /me): avatar or initials and full name (opens My account), with Notifications and Settings on the right. */
 export default function HomeHeader({ user }) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
@@ -32,7 +32,12 @@ export default function HomeHeader({ user }) {
 
   return (
     <View style={styles.row}>
-      <View style={styles.identity}>
+      <Pressable
+        onPress={() => router.push("/profile/Profile")}
+        accessibilityRole="button"
+        accessibilityLabel="Open your profile"
+        style={({ pressed }) => [styles.identity, pressed && { opacity: 0.7 }]}
+      >
         <Avatar
           sources={getAvatarSources(user)}
           initials={getInitials(user?.first_name, user?.last_name, user?.name)}
@@ -47,7 +52,7 @@ export default function HomeHeader({ user }) {
             Instructor
           </Text>
         </View>
-      </View>
+      </Pressable>
       <View style={styles.actions}>
         <IconButton
           label={unread ? `Notifications, ${unread} unread` : "Notifications"}
