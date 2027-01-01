@@ -6,6 +6,7 @@ import { SheetManager } from "react-native-actions-sheet";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { Back } from "../../assets/icons/Back";
+import { SearchLine } from "../../assets/icons/SearchLine";
 import MarkRow from "../../components/exam/MarkRow";
 import { MarkSheetSkeleton } from "../../components/skeleton/ExamScreenSkeleton";
 import Button from "../../components/ui/Button";
@@ -17,9 +18,6 @@ import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { examDisplayName } from "../../utils/examData";
 import { closedNote, searchCandidates, sheetSummary } from "../../utils/examMarks";
 import { classLabel } from "../../utils/teaching";
-
-// Shorter lists than this don't need searching.
-const SEARCH_FROM = 8;
 
 /** The marks of one of the teacher's courses in one exam: every student, graded as they type. */
 export default function MarksPage() {
@@ -84,12 +82,15 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
 
   // ---- Which students are listed
   const [search, setSearch] = useState("");
+  const searching = search.trim().length > 0;
+  const searchBox = useRef(null);
   // The students without a mark when this was turned on: nobody leaves the
   // list the moment their mark is typed.
   const [unmarked, setUnmarked] = useState(null);
   const shown = useMemo(
-    () => searchCandidates(sheet.candidates, search).filter((s) => !unmarked || unmarked.has(s.candidate_id)),
-    [search, sheet.candidates, unmarked],
+    // A search looks at everyone, marked or not.
+    () => (searching ? searchCandidates(sheet.candidates, search) : sheet.candidates.filter((s) => !unmarked || unmarked.has(s.candidate_id))),
+    [search, searching, sheet.candidates, unmarked],
   );
   const left = sheet.candidates.filter((s) => s.mark === null && !typed[s.candidate_id]);
 
@@ -126,6 +127,17 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
     },
     [flush],
   );
+
+  // From anywhere in the list: back to the search box, ready to type.
+  const openSearch = () => {
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+    searchBox.current?.focus();
+  };
+  // The keyboard's search key goes to the mark of the first student found.
+  const markFirst = () => {
+    const first = searching && !locked ? shown.find(canMark) : null;
+    if (first) next(first.candidate_id, true);
+  };
 
   // ---- Leaving: what is typed is saved first; asks only when it can't be
   const [done, setDone] = useState(false);
@@ -165,10 +177,23 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
           <Text style={styles.noticeText}>{`${closedNote({ mark_entry: sheet.entry })}. Marks can't be changed here.`}</Text>
         </View>
       ) : null}
-      {sheet.candidates.length > SEARCH_FROM ? (
+      {sheet.candidates.length ? (
         <>
-          <SearchField value={search} onChangeText={setSearch} placeholder="Search by name or matricule" accessibilityLabel="Search students" />
-          {!locked && (unmarked || (left.length > 0 && left.length < sheet.candidates.length)) ? (
+          <SearchField
+            ref={searchBox}
+            value={search}
+            onChangeText={setSearch}
+            onSubmitEditing={markFirst}
+            submitBehavior="submit"
+            placeholder="Search by name or matricule"
+            accessibilityLabel="Search students"
+          />
+          {searching && shown.length ? (
+            <Text style={styles.meta} accessibilityLiveRegion="polite">
+              {`${shown.length} ${shown.length === 1 ? "student" : "students"} found`}
+            </Text>
+          ) : null}
+          {!locked && !searching && (unmarked || (left.length > 0 && left.length < sheet.candidates.length)) ? (
             <Pressable
               onPress={() => setUnmarked(unmarked ? null : new Set(left.map((s) => s.candidate_id)))}
               accessibilityRole="switch"
@@ -191,7 +216,20 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={styles.bar}>
           <TopBar onBack={unsaved || wrong || status === "saving" ? close : goBack}>
-            {locked ? null : <SaveState status={status} onRetry={flush} />}
+            <View style={styles.tools}>
+              {locked ? null : <SaveState status={status} onRetry={flush} />}
+              {sheet.candidates.length ? (
+                <Pressable
+                  onPress={openSearch}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel="Search for a student"
+                  style={({ pressed }) => [styles.searchButton, pressed && { backgroundColor: c.pressed }]}
+                >
+                  <SearchLine width={22} height={22} color={c.primaryText} />
+                </Pressable>
+              ) : null}
+            </View>
           </TopBar>
         </View>
         <FlatList
@@ -216,7 +254,7 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
           ListHeaderComponent={header}
           ListEmptyComponent={
             sheet.candidates.length ? (
-              <EmptyState title="No students found" message={search.trim() ? `Nobody matches “${search.trim()}”.` : "Every student here has a mark."} />
+              <EmptyState title="No students found" message={searching ? `Nobody matches “${search.trim()}”. Try part of a name or the matricule.` : "Every student here has a mark."} />
             ) : (
               <EmptyState title="No students yet" message="The students who write this exam will appear here once your school registers them." />
             )
@@ -291,7 +329,18 @@ const makeStyles = (c) =>
     screen: { flex: 1, backgroundColor: c.page },
     top: { paddingHorizontal: 20, paddingTop: 10, gap: 14 },
     bar: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 6 },
-    topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 36 },
+    topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 },
+    tools: { flexDirection: "row", alignItems: "center", gap: 10 },
+    searchButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.card,
+    },
     back: { width: 36, height: 36, marginLeft: -6, alignItems: "center", justifyContent: "center" },
     state: { height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center" },
     stateText: { fontFamily: "Poppins_600SemiBold", fontSize: 12, lineHeight: 18 },
