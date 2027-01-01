@@ -6,6 +6,7 @@ import { SheetManager } from "react-native-actions-sheet";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { Back } from "../../assets/icons/Back";
+import { InfoLine } from "../../assets/icons/InfoLine";
 import { SearchLine } from "../../assets/icons/SearchLine";
 import MarkRow from "../../components/exam/MarkRow";
 import { MarkSheetSkeleton } from "../../components/skeleton/ExamScreenSkeleton";
@@ -17,7 +18,6 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { examDisplayName } from "../../utils/examData";
 import { closedNote, searchCandidates, sheetSummary } from "../../utils/examMarks";
-import { classLabel } from "../../utils/teaching";
 
 /** The marks of one of the teacher's courses in one exam: every student, graded as they type. */
 export default function MarksPage() {
@@ -47,17 +47,15 @@ function Marks() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.top}>
-        <TopBar onBack={goBack} />
-        <Text style={styles.title} accessibilityRole="header">
-          Marks
-        </Text>
+        <TopBar onBack={goBack} title="Marks" />
         {query.isError ? <QueryError error={query.error} onRetry={query.refetch} /> : <MarkSheetSkeleton />}
       </View>
     </SafeAreaView>
   );
 }
 
-function TopBar({ onBack, children }) {
+/** Back, the page's name with one line under it (`children`), and its buttons. */
+function TopBar({ onBack, title, children, buttons }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
@@ -65,8 +63,30 @@ function TopBar({ onBack, children }) {
       <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
         <Back width={24} height={24} color={c.textPrimary} />
       </Pressable>
-      {children}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+          {title}
+        </Text>
+        {children}
+      </View>
+      {buttons}
     </View>
+  );
+}
+
+function RoundButton({ Icon, label, onPress }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.round, pressed && { backgroundColor: c.pressed }]}
+    >
+      <Icon width={22} height={22} color={c.primaryText} />
+    </Pressable>
   );
 }
 
@@ -128,6 +148,10 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
     [flush],
   );
 
+  const openDetails = () => {
+    Keyboard.dismiss();
+    SheetManager.show("mark-details-sheet", { payload: { examId, sheet } });
+  };
   // From anywhere in the list: back to the search box, ready to type.
   const openSearch = () => {
     list.current?.scrollToOffset({ offset: 0, animated: false });
@@ -165,13 +189,6 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
 
   const header = (
     <View style={styles.intro}>
-      <View style={{ gap: 2 }}>
-        <Text style={styles.title} accessibilityRole="header">
-          {sheet.course.course_title || sheet.course.course_code}
-        </Text>
-        <Text style={styles.exam}>{[sheet.course.course_code, examDisplayName(sheet.exam_name)].filter(Boolean).join(" · ")}</Text>
-        <Text style={styles.meta}>{classLabel(sheet.class)}</Text>
-      </View>
       {locked ? (
         <View style={styles.notice}>
           <Text style={styles.noticeText}>{`${closedNote({ mark_entry: sheet.entry })}. Marks can't be changed here.`}</Text>
@@ -215,21 +232,17 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={styles.bar}>
-          <TopBar onBack={unsaved || wrong || status === "saving" ? close : goBack}>
-            <View style={styles.tools}>
-              {locked ? null : <SaveState status={status} onRetry={flush} />}
-              {sheet.candidates.length ? (
-                <Pressable
-                  onPress={openSearch}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel="Search for a student"
-                  style={({ pressed }) => [styles.searchButton, pressed && { backgroundColor: c.pressed }]}
-                >
-                  <SearchLine width={22} height={22} color={c.primaryText} />
-                </Pressable>
-              ) : null}
-            </View>
+          <TopBar
+            onBack={unsaved || wrong || status === "saving" ? close : goBack}
+            title={sheet.course.course_title || sheet.course.course_code}
+            buttons={
+              <>
+                <RoundButton Icon={InfoLine} label="Exam details" onPress={openDetails} />
+                {sheet.candidates.length ? <RoundButton Icon={SearchLine} label="Search for a student" onPress={openSearch} /> : null}
+              </>
+            }
+          >
+            <SaveState status={locked || (wrong && status === "saved") ? "idle" : status} idle={examDisplayName(sheet.exam_name)} onRetry={flush} />
           </TopBar>
         </View>
         <FlatList
@@ -304,23 +317,24 @@ function Sheet({ teacherId, examId, courseId, sheet, query }) {
   );
 }
 
-/** "Saving…", "Saved" or a way to try again, at the top of the page. */
-function SaveState({ status, onRetry }) {
+/** Under the page's name: which exam it is, or how saving is going once marks are typed. */
+function SaveState({ status, idle, onRetry }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   if (status === "failed") {
     return (
-      <Pressable onPress={onRetry} hitSlop={10} accessibilityRole="button" style={[styles.state, { backgroundColor: c.dangerSoft }]}>
-        <Text style={[styles.stateText, { color: c.dangerStrong }]}>Not saved · Try again</Text>
+      <Pressable onPress={onRetry} hitSlop={10} accessibilityRole="button">
+        <Text style={[styles.state, { color: c.dangerStrong }]} numberOfLines={1}>
+          Not saved · Try again
+        </Text>
       </Pressable>
     );
   }
-  if (status === "idle") return null;
-  const saved = status === "saved";
+  const text = { saving: "Saving…", saved: "All changes saved" }[status] ?? idle;
   return (
-    <View style={[styles.state, { backgroundColor: saved ? c.successSoft : c.chip }]} accessibilityLiveRegion="polite">
-      <Text style={[styles.stateText, { color: saved ? c.successText : c.textSecondary }]}>{saved ? "Saved" : "Saving…"}</Text>
-    </View>
+    <Text style={[styles.state, status === "saved" && { color: c.successText }]} numberOfLines={1} accessibilityLiveRegion="polite">
+      {text}
+    </Text>
   );
 }
 
@@ -328,10 +342,9 @@ const makeStyles = (c) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.page },
     top: { paddingHorizontal: 20, paddingTop: 10, gap: 14 },
-    bar: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 6 },
-    topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 },
-    tools: { flexDirection: "row", alignItems: "center", gap: 10 },
-    searchButton: {
+    bar: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
+    topBar: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 },
+    round: {
       width: 44,
       height: 44,
       borderRadius: 22,
@@ -342,11 +355,9 @@ const makeStyles = (c) =>
       backgroundColor: c.card,
     },
     back: { width: 36, height: 36, marginLeft: -6, alignItems: "center", justifyContent: "center" },
-    state: { height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center" },
-    stateText: { fontFamily: "Poppins_600SemiBold", fontSize: 12, lineHeight: 18 },
+    state: { fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 19, color: c.textSecondary },
     intro: { gap: 16, paddingBottom: 4 },
-    title: { fontFamily: "Poppins_700Bold", fontSize: 24, lineHeight: 33, color: c.textPrimary },
-    exam: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 21, color: c.textPrimary },
+    title: { fontFamily: "Poppins_700Bold", fontSize: 18, lineHeight: 26, color: c.textPrimary },
     meta: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.textSecondary },
     notice: { padding: 14, borderRadius: 14, backgroundColor: c.chip },
     noticeText: { fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.textPrimary },
