@@ -3,8 +3,8 @@ import { CancelFilled } from "../../assets/icons/CancelFilled";
 import { SearchLine } from "../../assets/icons/SearchLine";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 
-/** A rounded search box with a magnifier, and a clear button once something is typed. */
-export default function SearchField({ value, onChangeText, placeholder = "Search", accessibilityLabel }) {
+/** A rounded search box with a magnifier, and a clear button once something is typed. Takes a `ref` and the other props of a TextInput. */
+export default function SearchField({ value, onChangeText, placeholder = "Search", accessibilityLabel, ...input }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
@@ -24,6 +24,7 @@ export default function SearchField({ value, onChangeText, placeholder = "Search
         clearButtonMode="never"
         style={styles.input}
         selectionColor={c.primary}
+        {...input}
       />
       {value ? (
         <Pressable
