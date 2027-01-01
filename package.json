@@ -9,8 +9,10 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node scripts/unit-tests/run.mjs && node scripts/push-tests/run.mjs",
-    "test:push": "node scripts/push-tests/run.mjs"
+    "test": "node scripts/unit-tests/run.mjs && node scripts/push-tests/run.mjs && node --test scripts/ci/android-version.test.mjs",
+    "test:unit": "node scripts/unit-tests/run.mjs",
+    "test:push": "node scripts/push-tests/run.mjs",
+    "test:ci": "node --test scripts/ci/android-version.test.mjs"
   },
   "dependencies": {
     "@ably/pubsub-device": "^3.4.1",

@@ -118,6 +118,9 @@ or yarn install
 
 2. **Open on your device:** Scan the QR code displayed in your terminal with the development build (or Expo Go) on your phone, or click to run on an iOS simulator or Android emulator from the Expo Dev Tools UI in your browser.
 
+#### Android builds and releases
+GitHub Actions builds signed APKs: every push to `dev` makes a beta (a workflow artifact), and a version tag such as `v1.0.0` on `master` publishes a GitHub Release. Setup, signing, versions and troubleshooting: [docs/ANDROID_CICD.md](docs/ANDROID_CICD.md).
+
 ## PROJECT STRUCTURE
 Organized like the SSS Students app:
 
