@@ -17,6 +17,9 @@ export const getTeacherExamTimetable = async (examId, resit = false, branchId = 
   return response.data;
 };
 
+/** An exam's (or resit's) grade scale: { max_score, ca_max, grades }. No grades until the school sets them. */
+export const getExamGrades = async (examId) => (await axiosInstance.get(`exam/teacher/exams/${encodeURIComponent(examId)}/grades`)).data;
+
 const marksUrl = (examId, courseId) => `exam/teacher/exams/${encodeURIComponent(examId)}/courses/${encodeURIComponent(courseId)}/marks`;
 
 /** The mark sheet of one of the teacher's courses in an exam: every student, and the grades. */
